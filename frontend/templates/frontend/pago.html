@@ -1,30 +1,18 @@
 {% extends "frontend/base.html" %}
-{% load static %}
-{% block title %}Confirmar reserva — Jean Barber Atelier{% endblock %}
+{% load static estaticos %}
+{% block title %}Confirmar reserva — {{ barberia.nombre }}{% endblock %}
 
 {% block header %}
-<header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.3)]">
-  <div class="h-16 px-margin flex items-center justify-between">
-    <div class="flex items-center gap-space-sm">
-      <button aria-label="Volver" class="w-11 h-11 -ml-2 rounded-lg flex items-center justify-center text-on-surface hover:text-primary transition-colors" onclick="history.back()">
-        <span class="material-symbols-outlined text-[24px]">arrow_back</span>
-      </button>
-      <div class="flex flex-col">
-        <span class="font-headline-sm text-headline-sm text-primary tracking-tight leading-none">Jean Barber Atelier</span>
-        <h1 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Confirmar Reserva</h1>
-      </div>
-    </div>
-  </div>
-</header>
+{% include "frontend/_cabecera_cliente.html" with titulo="Pago" icono="payments" %}
 {% endblock %}
 
-{% block main_extra_classes %} pt-16 pb-safe{% endblock %}
+{% block main_extra_classes %} pt-16 lg:pt-20 pb-safe{% endblock %}
 
 {% block content %}
 <div class="flex flex-col w-full px-margin pb-space-xl space-y-space-md">
   <div class="flex items-center justify-between pt-space-sm pb-space-xs">
     <div>
-      <p class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Jean Barber Atelier</p>
+      <p class="font-label-sm text-label-sm text-primary uppercase tracking-wider">{{ barberia.nombre }}</p>
       <h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Paso 3: Confirmación y Pago</h2>
     </div>
     <div class="px-space-sm py-1 rounded-full bg-surface-container-high flex items-center gap-1 shadow-sm">
@@ -179,5 +167,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'frontend/js/pago.js' %}"></script>
+<script src="{% static_v 'frontend/js/pago.js' %}"></script>
 {% endblock %}

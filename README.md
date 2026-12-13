@@ -143,6 +143,40 @@ PayPal cargadas, ver abajo) — no hace falta tocar código.
 6. Si eligió pagar solo el depósito, el saldo se cobra en físico y el dueño lo confirma con
    `POST /api/citas/<id>/confirmar-saldo/`.
 
+## Varias barberías en una sola instalación
+
+La plataforma atiende a muchas barberías con el mismo código y la misma base de datos. Cada
+`Barberia` (app `barberias`) tiene sus propios servicios, extras, horario semanal (días
+cerrados, apertura, cierre y almuerzo opcional), tarifa de reserva, correo de avisos y
+citas. Nada se mezcla entre barberías.
+
+- **Link público de cada barbería:** `/b/<slug>/` (ej. `/b/jean-barber-atelier/`). Los
+  links viejos `/app/...` redirigen a `BARBERIA_POR_DEFECTO`.
+- **Dar de alta una barbería nueva (un cliente que te paga):**
+  `python manage.py crear_barberia --nombre "La Navaja" --email-dueno dueno@correo.com --nombre-dueno "Carlos"`.
+  Crea la barbería, la cuenta del dueño y su perfil de barbero, y le manda un correo con un
+  código para activar su panel.
+- **Varios barberos por barbería:** cada uno tiene su agenda, su horario (o el del local),
+  los servicios que hace y sus bloqueos. El cliente elige barbero o "cualquiera" (se asigna
+  al que está libre y con menos citas ese día).
+- **Panel del equipo:** `/panel/`. El dueño ve la agenda de todos, números del mes, clientes,
+  y gestiona servicios, extras, equipo (invita barberos por correo), horarios, bloqueos,
+  datos de la barbería y la bitácora. Cada barbero ve solo su agenda, sus clientes, su
+  horario y sus días libres.
+- **Probar el panel en local:** `python manage.py cargar_demo` (solo con `DEBUG=True`) crea
+  un dueño y un barbero de prueba; las contraseñas están en
+  `barberias/management/commands/cargar_demo.py`.
+- **Seguridad y datos personales:** ver [SEGURIDAD.md](SEGURIDAD.md).
+- **Suspender una barbería** (ej. no pagó la mensualidad): desmarcar `activa`. Su link deja
+  de funcionar y no acepta reservas nuevas.
+- **Clientes:** su cuenta es global; con la misma cuenta pueden reservar en cualquier barbería.
+- **Dueños:** solo ven y gestionan las citas de su propia barbería.
+- **Doble reserva:** imposible. Cada reserva bloquea la fila de su barbería mientras se
+  revisa el horario, y además la base de datos tiene una restricción única por barbería,
+  fecha y hora de inicio.
+- **Correos:** se envían en segundo plano (`EMAIL_ASYNC=True`) para que reservar o pagar no
+  espere al servidor de correo.
+
 ## Endpoints principales
 
 | Método y ruta | Descripción | Acceso |
@@ -150,15 +184,16 @@ PayPal cargadas, ver abajo) — no hace falta tocar código.
 | `POST /api/auth/registro/` | Registro de cliente | Público |
 | `POST /api/auth/login/`, `/api/auth/refresh/` | JWT | Público |
 | `GET /api/auth/mi-perfil/` | Perfil del usuario autenticado | Autenticado |
-| `GET /api/servicios/`, `/api/extras/` | Catálogo | Público |
-| `GET /api/disponibilidad/?fecha=&servicio=&extras=` | Horarios libres del día | Autenticado |
-| `POST /api/citas/` | Crear reserva (devuelve `link_pago`) | Cliente |
-| `GET /api/citas/mias/` | Mis citas | Cliente |
-| `POST /api/citas/<id>/cancelar/` | Cancelar cita | Cliente dueño / Propietario |
-| `GET /api/citas/semana/?desde=&hasta=` | Calendario semanal completo | Propietario |
-| `POST /api/citas/<id>/marcar-completada/` | Marcar cita completada | Propietario |
-| `POST /api/citas/<id>/marcar-no-show/` | Marcar no-show (pierde el depósito) | Propietario |
-| `POST /api/citas/<id>/confirmar-saldo/` | Confirmar saldo pagado en físico | Propietario |
+| `GET /api/barberias/<slug>/` | Datos públicos de la barbería (horario, tarifa) | Público |
+| `GET /api/barberias/<slug>/servicios/`, `.../extras/` | Catálogo de esa barbería | Público |
+| `GET /api/barberias/<slug>/disponibilidad/?fecha=&servicio=&extras=` | Horarios libres del día | Autenticado |
+| `POST /api/citas/` | Crear reserva (la barbería sale del servicio elegido; devuelve `link_pago`) | Cliente |
+| `GET /api/citas/mias/` | Mis citas (en todas las barberías) | Cliente |
+| `POST /api/citas/<id>/cancelar/` | Cancelar cita (solo pendiente o confirmada) | Cliente dueño / Propietario |
+| `GET /api/citas/semana/?desde=&hasta=` | Calendario semanal de SU barbería | Propietario |
+| `POST /api/citas/<id>/marcar-completada/` | Marcar cita completada | Propietario de esa barbería |
+| `POST /api/citas/<id>/marcar-no-show/` | Marcar no-show (pierde el depósito) | Propietario de esa barbería |
+| `POST /api/citas/<id>/confirmar-saldo/` | Confirmar saldo pagado en físico | Propietario de esa barbería |
 | `GET /pagos/retorno/`, `/pagos/cancelado/` | Retorno del navegador desde PayPal | Público |
 | `POST /api/pagos/webhook/` | Webhook de PayPal | Público (firma verificada) |
 | `GET /api/docs/` | Swagger UI | — |

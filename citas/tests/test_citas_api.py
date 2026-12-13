@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from citas.models import Cita, Extra, Servicio
+from barberias.testing import crear_barberia
 from usuarios.models import Usuario
 
 def _orden_paypal_falsa(monto, cita_id):
@@ -31,9 +32,10 @@ class CitaApiTestsBase(APITestCase):
     para el comportamiento por defecto (PAGOS_REALES_HABILITADOS=False)."""
 
     def setUp(self):
+        self.barberia = crear_barberia()
         self.cliente = Usuario.objects.create_user(email="cliente@example.com", password="claveSegura123")
         self.servicio = Servicio.objects.create(
-            nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
+            barberia=self.barberia, nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
         )
         self.client.force_authenticate(self.cliente)
         self.lunes = _proximo_dia_semana(0)
@@ -127,11 +129,19 @@ class GestionCitaPropietarioTests(CitaApiTestsBase):
     def setUp(self):
         super().setUp()
         self.propietario = Usuario.objects.create_user(
-            email="dueno@example.com", password="claveSegura123", rol=Usuario.ROL_PROPIETARIO
+            email="dueno@example.com", password="claveSegura123", rol=Usuario.ROL_PROPIETARIO,
+            barberia=self.barberia,
         )
         respuesta = self._crear_cita()
         self.cita_id = respuesta.data["id"]
+        # "No vino" y "pagó el saldo" solo tienen sentido en una cita ya confirmada (pagada).
+        Cita.objects.filter(pk=self.cita_id).update(estado=Cita.ESTADO_CONFIRMADA)
         self.client.force_authenticate(self.propietario)
+
+    def test_no_se_puede_marcar_no_show_una_cita_sin_pagar(self):
+        Cita.objects.filter(pk=self.cita_id).update(estado=Cita.ESTADO_PENDIENTE_PAGO)
+        url = reverse("cita-marcar-no-show", kwargs={"pk": self.cita_id})
+        self.assertEqual(self.client.post(url).status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_marcar_no_show_marca_deposito_perdido(self):
         url = reverse("cita-marcar-no-show", kwargs={"pk": self.cita_id})

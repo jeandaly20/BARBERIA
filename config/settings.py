@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/5.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.0/ref/settings/
 """
+import sys
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -51,9 +52,11 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # Application definition
 
 INSTALLED_APPS = [
+    'barberias',
     'usuarios',
     'citas',
     'pagos',
+    'ventas',
     'frontend',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -63,6 +66,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'django_filters',
     'drf_spectacular',
 ]
@@ -143,8 +147,24 @@ EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=10, cast=int)
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
-# Correo del dueño de la barbería al que llegan los avisos de nuevas citas y el resumen diario.
+# Los correos se envían en un hilo aparte para que confirmar una reserva/pago no espere al
+# servidor SMTP (ver core/correo.py). En los tests se envían en línea para poder revisar
+# mail.outbox sin carreras.
+TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
+EMAIL_ASYNC = config("EMAIL_ASYNC", default=True, cast=bool) and not TESTING
+
+# Solo se usa una vez: la migración que convierte la barbería original en la primera barbería
+# de la plataforma toma de acá su correo de avisos. Después cada barbería tiene el suyo
+# (Barberia.email_notificaciones, editable en /admin).
 OWNER_NOTIFICATION_EMAIL = config("OWNER_NOTIFICATION_EMAIL", default=EMAIL_HOST_USER)
+
+# Nombre de la plataforma (el producto que se vende a las barberías), usado en correos y
+# pantallas que no pertenecen a una barbería en particular.
+NOMBRE_PLATAFORMA = config("NOMBRE_PLATAFORMA", default="Barbería App")
+
+# Los links viejos (/app/servicios/, etc.) redirigen a esta barbería. Dejarlo vacío cuando ya
+# no hagan falta.
+BARBERIA_POR_DEFECTO = config("BARBERIA_POR_DEFECTO", default="jean-barber-atelier")
 
 # Login con Google (Google Identity Services) — ver usuarios/views.py::GoogleLoginView.
 # Solo hace falta el Client ID (público, va también en el frontend); no requiere client secret
@@ -198,16 +218,42 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend',
     ),
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-    # Límite de intentos en endpoints sensibles (login/registro) para frenar fuerza bruta;
-    # ver el atributo throttle_scope="auth" en usuarios/views.py.
+    # Límites de uso (frenan fuerza bruta, bots y abuso — ISO/IEC 27001 A.8.6):
+    # - anon/user: límite general por IP / por usuario para toda la API.
+    # - auth: login, registro y recuperación de contraseña (ver usuarios/views.py).
+    # - reservas: crear citas (evita que un bot acapare turnos).
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ),
     'DEFAULT_THROTTLE_RATES': {
+        'anon': '120/min',
+        'user': '600/min',
         'auth': '10/min',
+        'reservas': '15/min',
     },
+    # Detrás del proxy de Render, la IP real del cliente viene en X-Forwarded-For. Sin esto
+    # TODOS los usuarios compartirían la IP del proxy y el límite de 10 intentos/min de login
+    # sería para todo el mundo junto. En Render: NUM_PROXIES=1. En local: 0.
+    'NUM_PROXIES': config('NUM_PROXIES', default=0, cast=int),
 }
 
+if TESTING:
+    # En los tests se hacen cientos de peticiones seguidas desde la misma IP. El límite de
+    # "auth" se deja real porque hay un test que verifica que bloquea la fuerza bruta.
+    REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
+        k: (v if k == 'auth' else '10000/min')
+        for k, v in REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'].items()
+    }
+
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    # Cada vez que se renueva la sesión se emite un refresh token nuevo y el anterior queda
+    # anulado: si alguien roba un token viejo, ya no le sirve.
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
 }
 
 SPECTACULAR_SETTINGS = {
@@ -251,11 +297,41 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # Endurecimiento para producción (no aplica en local, donde DEBUG=True y se corre sobre HTTP).
+X_FRAME_OPTIONS = 'DENY'  # nadie puede meter la app dentro de un iframe (clickjacking)
+SECURE_REFERRER_POLICY = 'same-origin'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_HTTPONLY = True
+# Contraseñas: mínimo 8 caracteres, no parecidas al correo/nombre ni de las más comunes (ver
+# AUTH_PASSWORD_VALIDATORS). Se guardan con PBKDF2 (hash lento con sal), nunca en texto plano.
+
+# Ruta del admin configurable: no dejarla en /admin/ en producción reduce los ataques
+# automáticos que prueban contraseñas ahí.
+ADMIN_URL = config('ADMIN_URL', default='admin/').strip('/') + '/'
+
+# Registro de eventos (ISO/IEC 27001 A.8.15): errores y acciones del panel van a la consola,
+# que Render guarda y permite revisar.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'loggers': {
+        'django.security': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'auditoria': {'handlers': ['console'], 'level': 'WARNING' if TESTING else 'INFO', 'propagate': False},
+        'core.correo': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+    },
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+}
+
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_CONTENT_TYPE_NOSNIFF = True
     # Arranca en 1 semana; una vez confirmado que todo funciona bien por HTTPS, se puede subir
     # (ej. a 1 año) para que los navegadores fuercen HTTPS de entrada en visitas futuras.
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 7

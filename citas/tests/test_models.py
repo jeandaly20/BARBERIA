@@ -3,13 +3,15 @@ from decimal import Decimal
 from django.test import TestCase
 
 from citas.models import Extra, Servicio
+from barberias.testing import crear_barberia
 from citas.pricing import calcular_totales, monto_a_pagar_online
 
 
 class CalcularTotalesTests(TestCase):
     def setUp(self):
+        self.barberia = crear_barberia()
         self.servicio = Servicio.objects.create(
-            nombre="Corte fade", precio=Decimal("4.00"), duracion_minutos=40
+            barberia=self.barberia, nombre="Corte fade", precio=Decimal("4.00"), duracion_minutos=40
         )
 
     def test_deposito_es_la_mitad_del_total_con_tarifa_de_reserva(self):
@@ -21,7 +23,7 @@ class CalcularTotalesTests(TestCase):
         self.assertEqual(totales["duracion_minutos"], 40)
 
     def test_extras_suman_precio_y_duracion(self):
-        barba = Extra.objects.create(nombre="Barba", precio=Decimal("2.50"), duracion_minutos=20)
+        barba = Extra.objects.create(barberia=self.barberia, nombre="Barba", precio=Decimal("2.50"), duracion_minutos=20)
 
         totales = calcular_totales(self.servicio, extras=[barba])
 

@@ -1,0 +1,34 @@
+{% extends "frontend/base.html" %}
+{% block title %}Términos y privacidad{% endblock %}
+{% block content %}
+<article class="w-full max-w-2xl mx-auto px-margin py-space-xl space-y-space-md text-on-surface font-body-md text-body-md leading-relaxed">
+  <!--
+    PLANTILLA: este texto es un punto de partida. Antes de cobrar a clientes, debe revisarlo un
+    abogado en Ecuador (Ley Orgánica de Protección de Datos Personales, LOPDP) y completarse con
+    la razón social, RUC, dirección y correo de contacto reales del responsable.
+  -->
+  <h1 class="font-headline-md text-headline-md font-semibold">Términos de uso y política de privacidad</h1>
+  <p class="text-on-surface-variant text-sm">{{ plataforma }} · Última actualización: noviembre de 2026</p>
+
+  <h2 class="font-headline-sm text-headline-sm font-semibold pt-space-sm">1. Qué datos usamos</h2>
+  <p>Para reservar tus citas guardamos tu nombre, correo, teléfono (opcional) y el historial de tus citas (servicio, fecha, hora, barbero y montos). No guardamos los datos de tu tarjeta: los pagos los procesa directamente la pasarela de pagos.</p>
+
+  <h2 class="font-headline-sm text-headline-sm font-semibold pt-space-sm">2. Para qué</h2>
+  <p>Solo para gestionar tus reservas: confirmarlas, recordártelas, avisar a la barbería y permitirle llevar su agenda. No vendemos tus datos ni los usamos para publicidad de terceros.</p>
+
+  <h2 class="font-headline-sm text-headline-sm font-semibold pt-space-sm">3. Quién los ve</h2>
+  <p>Solo la barbería donde reservas (su dueño y el barbero que te atiende) ve tus datos de contacto y tus citas con ella. Ninguna otra barbería de la plataforma puede verlos.</p>
+
+  <h2 class="font-headline-sm text-headline-sm font-semibold pt-space-sm">4. Cómo los protegemos</h2>
+  <p>Conexión cifrada (HTTPS), contraseñas guardadas con cifrado irreversible, acceso separado por barbería, límites contra intentos de acceso masivos, registro de los cambios que hace cada barbería y copias de seguridad de la base de datos.</p>
+
+  <h2 class="font-headline-sm text-headline-sm font-semibold pt-space-sm">5. Tus derechos</h2>
+  <p>Puedes ver y corregir tus datos en "Mi perfil", y eliminar tu cuenta cuando quieras desde ahí mismo (se borran tu nombre, correo y teléfono, y se cancelan tus citas futuras). Para cualquier otra solicitud (acceso, rectificación, oposición o portabilidad) escríbenos al correo de contacto.</p>
+
+  <h2 class="font-headline-sm text-headline-sm font-semibold pt-space-sm">6. Reservas, depósitos y cancelaciones</h2>
+  <p>Cada barbería fija su tarifa de reserva y con cuántas horas de anticipación puedes cancelar. Si no te presentas, la barbería puede quedarse con el depósito pagado. Las condiciones de cada barbería se muestran antes de pagar.</p>
+
+  <h2 class="font-headline-sm text-headline-sm font-semibold pt-space-sm">7. Contacto</h2>
+  <p>Responsable del tratamiento: [razón social y RUC]. Correo: [correo de contacto]. Dirección: [dirección].</p>
+</article>
+{% endblock %}

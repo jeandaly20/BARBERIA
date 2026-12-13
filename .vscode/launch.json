@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Django: correr servidor (puerto 8010)",
+      "type": "debugpy",
+      "python": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+      "request": "launch",
+      "program": "${workspaceFolder}/manage.py",
+      "args": ["runserver", "0.0.0.0:8010"],
+      "django": true,
+      "justMyCode": true,
+      "env": { "EMAIL_BACKEND": "django.core.mail.backends.console.EmailBackend" }
+    }
+  ]
+}

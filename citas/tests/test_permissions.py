@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from citas.models import Servicio
+from barberias.testing import crear_barberia
 from usuarios.models import Usuario
 
 def _orden_paypal_falsa(monto, cita_id):
@@ -24,13 +25,15 @@ def _proximo_lunes() -> date:
 
 class PermisosCitaTests(APITestCase):
     def setUp(self):
+        self.barberia = crear_barberia()
         self.servicio = Servicio.objects.create(
-            nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
+            barberia=self.barberia, nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
         )
         self.cliente_a = Usuario.objects.create_user(email="a@example.com", password="claveSegura123")
         self.cliente_b = Usuario.objects.create_user(email="b@example.com", password="claveSegura123")
         self.propietario = Usuario.objects.create_user(
-            email="dueno@example.com", password="claveSegura123", rol=Usuario.ROL_PROPIETARIO
+            email="dueno@example.com", password="claveSegura123", rol=Usuario.ROL_PROPIETARIO,
+            barberia=self.barberia,
         )
 
         parche_paypal = patch("citas.views.crear_orden", side_effect=_orden_paypal_falsa)

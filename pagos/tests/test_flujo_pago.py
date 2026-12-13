@@ -11,6 +11,7 @@ from rest_framework.test import APITestCase
 
 from citas.disponibilidad import calcular_slots
 from citas.models import Cita, Servicio
+from barberias.testing import crear_barberia
 from usuarios.models import Usuario
 
 
@@ -25,9 +26,10 @@ class FlujoPagoTests(APITestCase):
     """Estas pruebas son específicas del flujo con PayPal real habilitado (retorno/webhook)."""
 
     def setUp(self):
+        self.barberia = crear_barberia()
         self.cliente = Usuario.objects.create_user(email="cliente@example.com", password="claveSegura123")
         self.servicio = Servicio.objects.create(
-            nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
+            barberia=self.barberia, nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
         )
         self.client.force_authenticate(self.cliente)
         self.lunes = _proximo_lunes()
@@ -108,7 +110,7 @@ class FlujoPagoTests(APITestCase):
 
         from datetime import time as _time
 
-        response = self.client.get(reverse("disponibilidad"), {
+        response = self.client.get(reverse("disponibilidad", kwargs={"slug": self.barberia.slug}), {
             "fecha": str(self.lunes), "servicio": self.servicio.id,
         })
         self.assertEqual(response.status_code, 200)

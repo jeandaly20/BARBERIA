@@ -1,15 +1,29 @@
+/* Colores de la marca (tema "ámbar" por defecto). Cada barbería los cambia con su propio tema:
+   las páginas imprimen un bloque :root con sus valores (ver barberias/marca.py). */
+:root {
+  --c-primary: 255 193 116;
+  --c-primary-container: 245 158 11;
+  --c-on-primary-container: 97 59 0;
+  --c-on-primary: 71 42 0;
+  --c-secondary: 255 183 125;
+  --c-secondary-container: 217 119 7;
+}
+
 @layer base {
   html,
   body {
-    width: 100vw;
+    width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #0b1326;
-    color: #dae2fd;
+    background-color: #070708;
+    color: #ededee;
   }
 
   body {
     overscroll-behavior: none;
+    /* Transparente para que se vea el fondo decorativo (.fondo-app, que va detrás); el color
+       de base lo pone <html>. */
+    background-color: transparent;
   }
 
   .pb-safe {
@@ -32,3 +46,66 @@
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* ---------------------------------------------------------------- fondo de la app
+   Brillos suaves con el color de la marca + rayas diagonales de poste de barbería, muy tenues. */
+.fondo-app {
+  /* Fijo detrás de todo: el contenido se desliza encima y el fondo no se mueve. Usa el alto
+     "grande" de la pantalla (100lvh) para que en el celular no quede un hueco cuando la barra
+     del navegador se esconde al bajar. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 30rem at 110% -10%, rgb(var(--c-primary-container) / 0.20), transparent 60%),
+    radial-gradient(40rem 28rem at -20% 30%, rgb(var(--c-secondary-container) / 0.12), transparent 60%),
+    radial-gradient(50rem 30rem at 50% 120%, rgba(60, 60, 66, 0.35), transparent 60%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 22px),
+    #070708;
+}
+
+/* ---------------------------------------------------------------- tarjetas tipo vidrio */
+.vidrio {
+  background: linear-gradient(160deg, rgba(31, 31, 35, 0.8), rgba(14, 14, 16, 0.78));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.brillo-marca {
+  background: linear-gradient(135deg, rgb(var(--c-primary-container)), rgb(var(--c-secondary-container)));
+  color: rgb(var(--c-on-primary-container));
+}
+
+/* Aparición suave de las pantallas. */
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.aparecer > * {
+  animation: aparecer 0.35s ease both;
+}
+.aparecer > *:nth-child(2) { animation-delay: 0.04s; }
+.aparecer > *:nth-child(3) { animation-delay: 0.08s; }
+.aparecer > *:nth-child(4) { animation-delay: 0.12s; }
+.aparecer > *:nth-child(5) { animation-delay: 0.16s; }
+.aparecer > *:nth-child(n+6) { animation-delay: 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aparecer > * { animation: none; }
+}
+
+/* ---------------------------------------------------------------- estilo negro y dorado (cliente) */
+.marca { font-family: Cinzel, serif; }
+.firma { font-family: "Great Vibes", cursive; }
+.oro { background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-primary-container)) 55%, rgb(var(--c-secondary-container))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.oro-fondo { background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-primary-container)) 60%, rgb(var(--c-secondary-container))); color: #1a1205; }
+.borde-oro { border: 1px solid rgb(var(--c-primary-container) / .45); }
+.tarjeta { background: linear-gradient(180deg, rgba(22,22,26,.88), rgba(10,10,12,.9)); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.brillo-boton { box-shadow: 0 8px 24px rgb(var(--c-primary-container) / .35), inset 0 1px 0 rgba(255,255,255,.45); }

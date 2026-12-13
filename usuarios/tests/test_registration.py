@@ -16,6 +16,7 @@ class RegistroTests(APITestCase):
             "email": "cliente@example.com",
             "nombre": "Juan Pérez",
             "password": "una-contraseña-segura-123",
+            "acepta_terminos": True,
         }
 
         response = self.client.post(url, data)
@@ -24,6 +25,16 @@ class RegistroTests(APITestCase):
         usuario = Usuario.objects.get(email="cliente@example.com")
         self.assertEqual(usuario.rol, Usuario.ROL_CLIENTE)
         self.assertTrue(usuario.check_password("una-contraseña-segura-123"))
+        self.assertIsNotNone(usuario.terminos_aceptados_en)
+
+    def test_registro_exige_aceptar_terminos_y_privacidad(self):
+        response = self.client.post(reverse("registro"), {
+            "email": "sin-consentimiento@example.com",
+            "password": "una-contraseña-segura-123",
+            "acepta_terminos": False,
+        })
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Usuario.objects.filter(email="sin-consentimiento@example.com").exists())
 
     def test_registro_rechaza_email_duplicado(self):
         Usuario.objects.create_user(email="dup@example.com", password="contraseña-segura-123")

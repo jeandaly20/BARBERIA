@@ -1,131 +1,221 @@
 {% extends "frontend/base.html" %}
-{% load static %}
-{% block title %}Servicios — Jean Barber Atelier{% endblock %}
+{% load static estaticos %}
+{% block title %}Servicios — {{ barberia.nombre }}{% endblock %}
 
-{% block header %}
-<header class="fixed top-0 inset-x-0 z-50 bg-surface-container-low/90 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.35)] pt-safe">
-  <div class="h-20 px-margin flex items-center justify-between gap-space-sm">
-    <div class="flex items-center gap-space-sm min-w-0 flex-1">
-      <img alt="Jean Barber Atelier" class="h-8 w-auto object-contain shrink-0" src="{% static 'frontend/img/logo.svg' %}"/>
-      <div class="flex flex-col min-w-0">
-        <span class="font-headline-sm text-headline-sm text-on-surface tracking-tight truncate">Jean Barber Atelier</span>
-        <div class="flex items-center gap-1.5 mt-0.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
-          <span class="font-label-sm text-label-sm text-primary tracking-wide uppercase truncate">Abierto hoy 9:30 AM - 7:00 PM</span>
-        </div>
-      </div>
-    </div>
-    <a href="{% url 'frontend:perfil' %}" class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
-      <span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
-    </a>
-  </div>
-</header>
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&display=swap" rel="stylesheet"/>
+<style>
+  html, body { background-color: #050505; }
+  {% if fondo_pc_url or fondo_movil_url %}.fondo-app { display: none; }{% endif %}
+  /* Fondo de la app (foto de la barbería). Va con la página: al bajar se mueve con el contenido.
+     Debajo de la foto, negro con un degradado suave. */
+  .pagina-cliente { position: relative; width: 100%; flex: 1; container-type: inline-size; }
+  {% if fondo_movil_url %}
+  @media (max-width: 1023px) {
+    .pagina-cliente {
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.15) 0, rgba(0,0,0,.25) 40%, rgba(0,0,0,.8) 80%, #050505 100%) top / 100% calc(100cqw * 649 / 385) no-repeat,
+        url("{{ fondo_movil_url }}") center top / 100% auto no-repeat,
+        #050505;
+    }
+  }
+  {% endif %}
+  {% if fondo_pc_url %}
+  @media (min-width: 1024px) {
+    .pagina-cliente {
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.1) 0, rgba(0,0,0,.2) 55%, rgba(0,0,0,.85) 88%, #050505 100%) top / 100% calc(100cqw * 442 / 1211) no-repeat,
+        url("{{ fondo_pc_url }}") center top / 100% auto no-repeat,
+        #050505;
+    }
+  }
+  {% endif %}
+  .marca { font-family: Cinzel, serif; }
+  .firma { font-family: "Great Vibes", cursive; }
+  .oro { background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-primary-container)) 55%, rgb(var(--c-secondary-container))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .oro-fondo { background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-primary-container)) 60%, rgb(var(--c-secondary-container))); color: #1a1205; }
+  .borde-oro { border: 1px solid rgb(var(--c-primary-container) / .45); }
+  .tarjeta { background: linear-gradient(180deg, rgba(22,24,30,.88), rgba(10,11,14,.9)); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .brillo-boton { box-shadow: 0 8px 24px rgb(var(--c-primary-container) / .35), inset 0 1px 0 rgba(255,255,255,.45); }
+  .servicio-activo { border-color: rgb(var(--c-primary-container)) !important; box-shadow: 0 0 0 1px rgb(var(--c-primary-container) / .6), 0 10px 30px rgb(var(--c-primary-container) / .18); }
+</style>
 {% endblock %}
 
-{% block main_extra_classes %} pt-20 pb-24{% endblock %}
+{% block header %}
+{% include "frontend/_cabecera_cliente.html" with titulo="Servicios" icono="content_cut" %}
+{% endblock %}
+
+{% block main_extra_classes %} pt-16 lg:pt-20 pb-24{% endblock %}
 
 {% block content %}
-<div class="flex flex-col w-full text-on-surface">
-  <div class="relative px-margin pt-4 pb-36 space-y-5 max-w-md mx-auto w-full">
-    <div class="flex items-center justify-between py-1 border-b border-surface-variant/40">
-      <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-        <span class="font-label-md text-label-md text-primary tracking-wide uppercase font-semibold">Atelier Abierto • Hoy 9:30 - 19:00</span>
+<div class="pagina-cliente">
+  <div class="max-w-7xl mx-auto lg:grid lg:grid-cols-[1fr_minmax(0,600px)_1fr] lg:gap-8 px-margin">
+
+    <!-- Izquierda (PC): frase y ventajas sobre la foto del barbero -->
+    <aside class="hidden lg:flex flex-col justify-end pb-28 sticky top-20 h-[calc(100vh-5rem)]">
+      <p class="marca text-white text-[clamp(30px,2.8vw,46px)] leading-none font-bold whitespace-nowrap drop-shadow-[0_4px_12px_rgba(0,0,0,.8)]">Tu estilo,</p>
+      <p class="firma oro text-[clamp(38px,3.6vw,60px)] leading-[1.1] whitespace-nowrap drop-shadow-[0_4px_12px_rgba(0,0,0,.8)]">nuestra prioridad</p>
+      <div class="grid grid-cols-3 mt-8 max-w-[420px] divide-x divide-white/15">
+        {% for icono, texto in ventajas %}
+        <div class="flex flex-col items-center gap-2 text-center px-2">
+          <span class="material-symbols-outlined text-primary text-[34px]">{{ icono }}</span>
+          <span class="text-[13px] text-white leading-tight">{{ texto }}</span>
+        </div>
+        {% endfor %}
       </div>
-      <span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
-        <span class="material-symbols-outlined text-[15px] text-secondary">lock_clock</span>Turno garantizado
-      </span>
-    </div>
+    </aside>
 
-    <div class="space-y-1">
-      <span class="font-label-sm text-label-sm text-secondary tracking-widest uppercase font-semibold">Paso 1 de 3</span>
-      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Elige tu Servicio</h1>
-      <p class="font-body-sm text-body-sm text-on-surface-variant">Selecciona el estilo que deseas para tu cita de hoy.</p>
-    </div>
+    <!-- Centro: la reserva -->
+    <div class="pt-4 pb-40 md:pb-12 space-y-5 aparecer">
+      <!-- Celular: frase sobre la foto -->
+      <div class="lg:hidden h-[38vh] min-h-[220px] flex flex-col justify-end pb-2">
+        <p class="marca text-white text-[30px] leading-none font-bold drop-shadow-[0_4px_12px_rgba(0,0,0,.9)]">Tu estilo,</p>
+        <p class="firma oro text-[44px] leading-[1] drop-shadow-[0_4px_12px_rgba(0,0,0,.9)]">nuestra prioridad</p>
+      </div>
 
-    <!-- Servicios (se cargan desde la API; este bloque es el estado inicial/plantilla) -->
-    <div class="space-y-3" id="service-options">
-      <p class="font-body-sm text-body-sm text-on-surface-variant" id="services-loading">Cargando servicios…</p>
-    </div>
-
-    <!-- Complementos -->
-    <div class="rounded-xl bg-surface-container-low border border-surface-variant/40 overflow-hidden shadow-md">
-      <button class="w-full p-4 flex items-center justify-between text-left hover:bg-surface-container/50 transition-colors" id="addons-toggle" type="button">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-primary-container/20 flex items-center justify-center shrink-0 text-primary">
-            <span class="material-symbols-outlined text-[18px]">tune</span>
+      <!-- Banner de la barbería (logo y nombre del dueño) -->
+      <section class="relative h-40 lg:h-44 rounded-2xl overflow-hidden borde-oro shadow-2xl bg-black">
+        {% if portada_url %}
+        <img alt="" class="absolute inset-0 w-full h-full object-cover opacity-60" src="{{ portada_url }}"/>
+        {% else %}
+        <img alt="" class="absolute right-0 top-0 h-full w-[45%] object-cover" src="{% static 'frontend/img/banner-poste.webp' %}"/>
+        <div class="absolute right-0 top-0 h-full w-[45%] bg-gradient-to-r from-black via-black/40 to-transparent"></div>
+        {% endif %}
+        <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent"></div>
+        <div class="relative h-full flex items-center gap-4 px-5">
+          <div class="w-20 h-20 lg:w-24 lg:h-24 rounded-full p-[3px] oro-fondo shrink-0">
+            <img alt="" class="w-full h-full rounded-full object-cover bg-black" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'frontend/img/logo.svg' %}{% endif %}"/>
           </div>
-          <div>
-            <span class="font-label-lg text-label-lg text-on-surface font-semibold block">Complementos opcionales</span>
-            <span class="font-body-sm text-body-sm text-on-surface-variant" id="addons-count-label">Personaliza tu turno (0 seleccionados)</span>
+          <div class="min-w-0">
+            <svg aria-hidden="true" class="w-9 h-6 mx-auto mb-1" viewBox="0 0 48 30"><defs><linearGradient id="g-c" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(var(--c-primary))"/><stop offset="1" stop-color="rgb(var(--c-secondary-container))"/></linearGradient></defs><path d="M4 26 L8 8 L17 17 L24 3 L31 17 L40 8 L44 26 Z" fill="url(#g-c)"/></svg>
+            <h2 class="marca text-white text-[26px] lg:text-[32px] leading-none font-bold uppercase truncate">{{ barberia.nombre }}</h2>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="flex-1 h-px bg-white/40"></span>
+              <span class="text-[10px] tracking-[0.3em] uppercase text-white/80 whitespace-nowrap">{{ barberia.eslogan|default:"Barbería premium" }}</span>
+              <span class="flex-1 h-px bg-white/40"></span>
+            </div>
           </div>
         </div>
-        <span class="material-symbols-outlined text-primary text-[22px] transition-transform duration-200 transform" id="addons-chevron">expand_more</span>
-      </button>
-      <div class="px-4 pb-4 pt-1 space-y-2.5 border-t border-surface-variant/30" id="addons-list">
-        <p class="font-body-sm text-body-sm text-on-surface-variant">Cargando complementos…</p>
-      </div>
-    </div>
+      </section>
+      <div class="hidden flex flex-wrap gap-2" id="redes-local"></div>
 
-    <!-- Desglose -->
-    <div class="rounded-xl bg-surface-container p-4 space-y-3 shadow-md border border-surface-variant/30">
-      <div class="flex items-center justify-between">
-        <h4 class="font-label-md text-label-md uppercase tracking-wider text-secondary font-semibold">Desglose Transparente</h4>
-        <span class="font-label-sm text-[11px] text-on-surface-variant flex items-center gap-1">
-          <span class="material-symbols-outlined text-[13px] text-primary">verified_user</span>Sin cobros sorpresa
+      <div class="flex items-center justify-between py-1 border-b border-white/10 text-[13px]">
+        <span class="flex items-center gap-2 text-white font-semibold uppercase tracking-wide">
+          <span class="w-2.5 h-2.5 rounded-full {% if horario_hoy %}bg-emerald-400{% else %}bg-error{% endif %}"></span>
+          {% if horario_hoy %}Abierto hoy {{ horario_hoy.apertura|time:"G:i" }} – {{ horario_hoy.cierre|time:"G:i" }}{% else %}Hoy cerrado{% endif %}
         </span>
+        <span class="flex items-center gap-1.5 text-white/85"><span class="material-symbols-outlined text-primary text-[18px]">event_available</span>Turno garantizado</span>
       </div>
-      <div class="space-y-1.5 text-body-sm text-body-sm font-label-md">
-        <div class="flex justify-between text-on-surface-variant">
-          <span id="detail-service-name">—</span>
-          <span class="text-on-surface font-medium" id="detail-service-price">$0.00</span>
-        </div>
-        <div class="flex justify-between text-on-surface-variant hidden" id="detail-addons-row">
-          <span id="detail-addons-label">Complementos</span>
-          <span class="text-on-surface font-medium" id="detail-addons-price">$0.00</span>
-        </div>
-        <div class="flex justify-between text-on-surface-variant">
-          <span>Cuota exclusiva de reserva</span>
-          <span class="text-on-surface font-medium">+$1.00</span>
-        </div>
-        <div class="pt-2 border-t border-surface-variant/40 flex justify-between items-baseline">
-          <span class="font-semibold text-on-surface">Total del Servicio</span>
-          <span class="font-headline-sm text-headline-sm text-primary font-bold" id="detail-total-price">$0.00</span>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <div class="p-2.5 rounded-lg bg-surface-container-high border border-primary/20 space-y-0.5">
-          <div class="text-[10px] uppercase font-label-sm tracking-wider text-primary font-bold">Pagas Hoy Online (50%)</div>
-          <div class="font-headline-sm text-headline-sm text-primary font-bold" id="detail-online-deposit">$0.00</div>
-          <div class="text-[10px] text-on-surface-variant">Asegura tu silla</div>
-        </div>
-        <div class="p-2.5 rounded-lg bg-surface-container-high border border-surface-variant/40 space-y-0.5">
-          <div class="text-[10px] uppercase font-label-sm tracking-wider text-on-surface-variant font-semibold">Pagas en el Local</div>
-          <div class="font-headline-sm text-headline-sm text-on-surface font-bold" id="detail-in-person">$0.00</div>
-          <div class="text-[10px] text-on-surface-variant">Efectivo o transferencia</div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Dock inferior -->
-  <div class="fixed bottom-16 inset-x-0 z-40 bg-surface-container-low/95 backdrop-blur-xl p-3 px-margin shadow-[0_-8px_30px_rgba(0,0,0,0.6)] border-t border-surface-variant/30">
-    <div class="max-w-md mx-auto space-y-2">
-      <div class="flex items-center justify-between text-on-surface">
-        <div class="min-w-0 flex-1 pr-2">
-          <div class="font-label-md text-label-md font-semibold text-on-surface truncate" id="dock-service-name">Elegí un servicio</div>
-          <div class="font-label-sm text-[11px] text-on-surface-variant">Total: <strong class="text-on-surface" id="dock-total-cost">$0.00</strong> • Saldo en silla: <span id="dock-balance">$0.00</span></div>
+      <div class="flex items-end justify-between gap-3">
+        <div>
+          <p class="text-[12px] tracking-[0.2em] uppercase text-primary font-bold">Paso 1 de 3</p>
+          <h1 class="marca text-white text-[28px] lg:text-[32px] leading-tight font-bold">Elige tu Servicio</h1>
+          <p class="text-[14px] text-white/75">Selecciona el estilo que deseas para tu cita.</p>
         </div>
-        <div class="text-right shrink-0">
-          <span class="font-label-sm text-[10px] uppercase tracking-wider text-secondary font-bold block">Anticipo Hoy (50%)</span>
-          <span class="font-headline-sm text-headline-sm text-primary font-bold leading-none" id="dock-deposit-amount">$0.00</span>
+        <div aria-hidden="true" class="flex items-center gap-1.5 pb-2 shrink-0">
+          <span class="w-3 h-3 rounded-full oro-fondo"></span><span class="w-8 h-px bg-white/25"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-white/25"></span><span class="w-8 h-px bg-white/25"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-white/25"></span>
         </div>
       </div>
-      <button class="w-full h-12 rounded-lg bg-primary-container hover:bg-secondary-container active:scale-[0.99] text-on-primary-container font-label-lg text-label-lg font-bold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer" id="btn-continue-booking" type="button">
-        <span>Continuar a Fecha y Hora</span>
-        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-      </button>
+
+      <!-- Servicios (los dibuja servicios.js) -->
+      <div class="space-y-3" id="service-options">
+        <p class="text-[14px] text-white/70" id="services-loading">Cargando servicios…</p>
+      </div>
+
+      <!-- Resumen y botón: fijo abajo en celular, a la vista mientras bajas en PC -->
+      <div class="fixed bottom-[76px] inset-x-0 z-40 px-margin pb-2 md:static md:px-0 md:pb-0">
+        <div class="max-w-[600px] mx-auto rounded-2xl tarjeta p-3 space-y-2.5 shadow-[0_-8px_30px_rgba(0,0,0,0.6)]">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-white font-semibold truncate" id="dock-service-name">Elige un servicio</p>
+              <p class="text-[12px] text-white/70">Total: <strong class="text-white" id="dock-total-cost">$0.00</strong> · Saldo en silla: <span id="dock-balance">$0.00</span></p>
+            </div>
+            <div class="text-right shrink-0 border-l border-white/10 pl-3">
+              <p class="text-[10px] uppercase tracking-wider text-primary font-bold">Anticipo hoy (50%)</p>
+              <p class="text-[24px] leading-none font-bold oro" id="dock-deposit-amount">$0.00</p>
+            </div>
+          </div>
+          <button class="w-full h-12 rounded-xl oro-fondo brillo-boton font-bold text-[16px] flex items-center justify-center gap-2 active:scale-[0.99] transition-transform" id="btn-continue-booking" type="button">
+            <span class="material-symbols-outlined text-[22px]">calendar_month</span>
+            <span>Continuar a Fecha y Hora</span>
+            <span class="material-symbols-outlined text-[22px]">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Complementos -->
+      <div class="rounded-2xl tarjeta overflow-hidden">
+        <button class="w-full p-4 flex items-center justify-between text-left" id="addons-toggle" type="button">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-primary-container/20 flex items-center justify-center shrink-0 text-primary">
+              <span class="material-symbols-outlined text-[20px]">tune</span>
+            </div>
+            <div>
+              <span class="text-white font-semibold block">Complementos opcionales</span>
+              <span class="text-[12px] text-white/65" id="addons-count-label">Personaliza tu turno (0 seleccionados)</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-primary text-[22px] transition-transform duration-200 transform" id="addons-chevron">expand_more</span>
+        </button>
+        <div class="px-4 pb-4 pt-1 space-y-2.5 border-t border-white/10" id="addons-list">
+          <p class="text-[13px] text-white/65">Cargando complementos…</p>
+        </div>
+      </div>
+
+      <!-- Trabajos de la casa (portafolio) -->
+      <section class="hidden space-y-2" id="galeria-local">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[12px] uppercase tracking-[0.15em] text-primary font-bold">Inspírate: trabajos de la casa</h3>
+          <span class="text-[11px] text-white/60">Toca para ver</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2" id="galeria-lista"></div>
+        <button class="hidden w-full text-primary text-sm font-semibold underline" id="galeria-mas" type="button">Ver todos los trabajos</button>
+      </section>
+
+      <!-- Productos: el cliente los agrega a su reserva y los paga junto con la cita -->
+      <section class="hidden space-y-2" id="productos-local">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[12px] uppercase tracking-[0.15em] text-primary font-bold">Llévate también</h3>
+          <span class="text-[11px] text-white/60">Te lo tenemos listo en tu cita</span>
+        </div>
+        <div class="flex gap-3 overflow-x-auto pb-1 -mx-margin px-margin snap-x" id="productos-lista"></div>
+      </section>
+
+      <!-- Desglose -->
+      <div class="rounded-2xl tarjeta p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-[12px] uppercase tracking-[0.15em] text-primary font-bold">Desglose transparente</h4>
+          <span class="text-[11px] text-white/65 flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-primary">verified_user</span>Sin cobros sorpresa</span>
+        </div>
+        <div class="space-y-1.5 text-[13px]">
+          <div class="flex justify-between text-white/70"><span id="detail-service-name">—</span><span class="text-white font-medium" id="detail-service-price">$0.00</span></div>
+          <div class="flex justify-between text-white/70 hidden" id="detail-addons-row"><span id="detail-addons-label">Complementos</span><span class="text-white font-medium" id="detail-addons-price">$0.00</span></div>
+          <div class="flex justify-between text-white/70 hidden" id="detail-products-row"><span id="detail-products-label">Productos</span><span class="text-white font-medium" id="detail-products-price">$0.00</span></div>
+          <div class="flex justify-between text-white/70"><span>Cuota de reserva</span><span class="text-white font-medium">+${{ barberia.tarifa_reserva }}</span></div>
+          <div class="pt-2 border-t border-white/10 flex justify-between items-baseline">
+            <span class="font-semibold text-white">Total del servicio</span>
+            <span class="text-[20px] font-bold oro" id="detail-total-price">$0.00</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="p-2.5 rounded-xl bg-black/40 borde-oro space-y-0.5">
+            <div class="text-[10px] uppercase tracking-wider text-primary font-bold">Pagas hoy online (50%)</div>
+            <div class="text-[18px] font-bold oro" id="detail-online-deposit">$0.00</div>
+            <div class="text-[10px] text-white/60">Asegura tu silla</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-0.5">
+            <div class="text-[10px] uppercase tracking-wider text-white/65 font-semibold">Pagas en el local</div>
+            <div class="text-[18px] font-bold text-white" id="detail-in-person">$0.00</div>
+            <div class="text-[10px] text-white/60">Efectivo o transferencia</div>
+          </div>
+        </div>
+      </div>
     </div>
+
+    <div class="hidden lg:block"></div>
   </div>
 </div>
 {% endblock %}
@@ -135,5 +225,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'frontend/js/servicios.js' %}"></script>
+<script src="{% static_v 'frontend/js/servicios.js' %}"></script>
 {% endblock %}

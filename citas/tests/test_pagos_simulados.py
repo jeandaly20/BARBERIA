@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from citas.models import Cita, Servicio
+from barberias.testing import crear_barberia
 from usuarios.models import Usuario
 
 
@@ -23,9 +24,10 @@ class PagoSimuladoTests(APITestCase):
     confirma al instante (sin PayPal) y se avisa por email."""
 
     def setUp(self):
+        self.barberia = crear_barberia()
         self.cliente = Usuario.objects.create_user(email="cliente@example.com", password="claveSegura123")
         self.servicio = Servicio.objects.create(
-            nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
+            barberia=self.barberia, nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
         )
         self.client.force_authenticate(self.cliente)
 

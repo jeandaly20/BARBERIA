@@ -1,220 +1,298 @@
 {% extends "frontend/base.html" %}
-{% load static %}
-{% block title %}Iniciar sesión — Jean Barber Atelier{% endblock %}
+{% load static estaticos %}
+{% block title %}Iniciar sesión — {{ barberia.nombre }}{% endblock %}
 
 {% block extra_head %}
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Great+Vibes&display=swap" rel="stylesheet"/>
+<style>
+  /* El fondo es parte de la página: al bajar, se mueve junto con el formulario.
+     - Celular: foto vertical (la de la barbería, o la del escudo) a todo el ancho, arriba.
+     - PC: foto horizontal a todo el ancho de la pantalla.
+     Debajo de la foto la página sigue en negro, con un degradado suave para que no se note el corte. */
+  html, body { background-color: #050505; }
+  .fondo-app { display: none; }
+  .login-fondo {
+    position: relative; flex: 1; width: 100%; container-type: inline-size;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.35) 0, rgba(0,0,0,.15) 30vh, rgba(0,0,0,.55) 75vh, #050505 100vh),
+      url("{% static 'frontend/img/fondo-login.webp' %}") center top / auto 100vh no-repeat,
+      #050505;
+  }
+  {% if fondo_login_url or fondo_escudo %}
+  @media (max-width: 767px) {
+    .login-fondo {
+      background:
+        linear-gradient(180deg, transparent 0, transparent 35%, rgba(0,0,0,.35) 60%, rgba(0,0,0,.75) 85%, #050505 100%) top / 100% calc(100cqw * 1645 / 956) no-repeat,
+        url("{% if fondo_login_url %}{{ fondo_login_url }}{% else %}{% static fondo_escudo_ruta %}{% endif %}") center top / 100% auto no-repeat,
+        #050505;
+    }
+  }
+  {% endif %}
+  @media (min-width: 768px) {
+    .login-fondo {
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.4) 0, rgba(0,0,0,.25) 30%, rgba(0,0,0,.6) 75%, #050505 100%) top / 100% calc(100cqw * 941 / 1672) no-repeat,
+        url("{% static 'frontend/img/fondo-login.webp' %}") center top / 100% auto no-repeat,
+        #050505;
+    }
+  }
+  .escudo { display: none; }
+  {% if fondo_escudo %}
+  /* Escudo vacío del fondo (imagen de 956×1645): el logo y el nombre se colocan adentro.
+     --u = lo que mide 1 píxel de la imagen en pantalla (la imagen va a todo el ancho). */
+  @media (max-width: 767px) {
+    .login-fondo { --u: calc(100cqw / 956); }
+    .escudo { display: block; position: absolute; inset: 0 0 auto 0; height: calc(var(--u) * 460); pointer-events: none; }
+    .escudo-logo { position: absolute; left: 50%; top: calc(var(--u) * 152); width: calc(var(--u) * 116); height: calc(var(--u) * 116); transform: translate(-50%, -50%); border-radius: 50%; object-fit: cover; background: #000; box-shadow: 0 0 calc(var(--u) * 30) rgb(var(--c-primary-container) / .45); }
+    .escudo-nombre { position: absolute; left: 50%; top: calc(var(--u) * 287); transform: translate(-50%, -50%); width: calc(var(--u) * 450); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: Cinzel, serif; font-weight: 700; font-size: calc(var(--u) * {{ tamano_nombre }}); line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; filter: drop-shadow(0 2px 6px rgba(0,0,0,.8)); }
+    .escudo-frase { position: absolute; left: 50%; top: calc(var(--u) * 318); transform: translate(-50%, -50%); width: calc(var(--u) * 250); text-align: center; white-space: nowrap; overflow: hidden; font-size: calc(var(--u) * 17); letter-spacing: .18em; text-transform: uppercase; font-weight: 600; }
+    .escudo-espacio { height: calc(var(--u) * 420); }
+    .sin-escudo { display: none !important; }
+  }
+  {% endif %}
+  {% if fondo_escudo_pc %}
+  /* PC: la versión horizontal del mismo fondo (1672×941), con el escudo arriba al centro.
+     --u nunca deja que la imagen sea más alta que la pantalla (en monitores muy anchos quedan
+     franjas negras a los costados, que se funden con la foto). */
+  @media (min-width: 768px) {
+    .login-fondo {
+      --u: min(calc(100cqw / 1672), calc(100vh / 941));
+      background:
+        linear-gradient(180deg, transparent 0, transparent 40%, rgba(0,0,0,.35) 70%, #050505 100%) center top / calc(var(--u) * 1672) calc(var(--u) * 941) no-repeat,
+        linear-gradient(90deg, #050505, transparent 6%, transparent 94%, #050505) center top / calc(var(--u) * 1672) calc(var(--u) * 941) no-repeat,
+        url("{% static fondo_escudo_pc_ruta %}") center top / calc(var(--u) * 1672) auto no-repeat,
+        #050505;
+    }
+    .escudo { display: block; position: absolute; inset: 0 0 auto 0; height: calc(var(--u) * 460); pointer-events: none; }
+    .escudo-logo { position: absolute; left: 50%; top: calc(var(--u) * 158); width: calc(var(--u) * 136); height: calc(var(--u) * 136); transform: translate(-50%, -50%); border-radius: 50%; object-fit: cover; background: #000; box-shadow: 0 0 calc(var(--u) * 30) rgb(var(--c-primary-container) / .45); }
+    .escudo-nombre { position: absolute; left: 50%; top: calc(var(--u) * 318); transform: translate(-50%, -50%); width: calc(var(--u) * 600); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: Cinzel, serif; font-weight: 700; font-size: calc(var(--u) * {{ tamano_nombre }} * 1.15); line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; filter: drop-shadow(0 2px 6px rgba(0,0,0,.8)); }
+    .escudo-frase { position: absolute; left: 50%; top: calc(var(--u) * 355); transform: translate(-50%, -50%); width: calc(var(--u) * 300); text-align: center; white-space: nowrap; overflow: hidden; font-size: calc(var(--u) * 19); letter-spacing: .18em; text-transform: uppercase; font-weight: 600; }
+    .escudo-espacio { display: block; height: calc(var(--u) * 450); }
+    .sin-escudo { display: none !important; }
+  }
+  {% else %}
+  @media (min-width: 768px) { .escudo-espacio { display: none; } }
+  {% endif %}
+  .oro { background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-primary-container)) 55%, rgb(var(--c-secondary-container))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .oro-fondo { background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-primary-container)) 60%, rgb(var(--c-secondary-container))); color: #1a1205; }
+  .plata { background: linear-gradient(180deg, #ffffff, #c9ced8 55%, #8e95a3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .marca { font-family: Cinzel, serif; }
+  .estrella { font-size: 22px; background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-secondary-container))); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+  .laurel { filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+  @media (max-width: 360px) { .laurel { display: none; } }
+  .firma { font-family: "Great Vibes", cursive; }
+  .borde-oro { border: 1px solid rgb(var(--c-primary-container) / .45); }
+  .tarjeta-negra { background: linear-gradient(180deg, rgba(20,20,22,.82), rgba(8,8,10,.88)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .campo { height: 52px; border-radius: .75rem; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.12); display: flex; align-items: center; gap: .75rem; padding: 0 .9rem; transition: border-color .2s, box-shadow .2s; }
+  .campo:focus-within { border-color: rgb(var(--c-primary-container)); box-shadow: 0 0 0 3px rgb(var(--c-primary-container) / .18); }
+  .campo input { width: 100%; background: transparent; color: #f3f4f6; font-size: 15px; outline: none; }
+  .campo input::placeholder { color: rgba(255,255,255,.38); }
+  .etiqueta { display: flex; align-items: center; gap: .5rem; color: #e5e7eb; font-size: 14px; font-weight: 500; }
+  .etiqueta .material-symbols-outlined { color: rgb(var(--c-primary)); font-size: 20px; }
+  .brillo-boton { box-shadow: 0 8px 24px rgb(var(--c-primary-container) / .35), inset 0 1px 0 rgba(255,255,255,.45); }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="flex flex-col w-full px-margin pb-space-xl">
-  <!-- Ambient Brand Aura & Logo Header -->
-  <header class="flex flex-col items-center text-center pt-space-md pb-space-md relative">
-    <div class="absolute w-44 h-44 rounded-full bg-primary/10 blur-3xl pointer-events-none -top-4"></div>
-    <div class="relative w-28 h-28 rounded-full bg-surface-container-high flex items-center justify-center p-2 mb-space-sm shadow-xl">
-      <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-primary-container/20 to-transparent"></div>
-      <img alt="Jean Barber Atelier Logo" class="w-full h-full object-contain relative z-10 drop-shadow-md rounded-full" src="{% static 'frontend/img/logo.svg' %}"/>
+<div class="login-fondo">
+  {% if fondo_escudo or fondo_escudo_pc %}
+  <!-- Logo y nombre de la barbería dentro del escudo del fondo -->
+  <div aria-hidden="true" class="escudo">
+    <img alt="" class="escudo-logo" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'frontend/img/logo.svg' %}{% endif %}"/>
+    <p class="escudo-nombre plata">{{ barberia.nombre }}</p>
+    <p class="escudo-frase oro">{{ barberia.eslogan|default:"Haute Barberie" }}</p>
+  </div>
+  {% endif %}
+<div class="flex flex-col w-full max-w-md mx-auto px-margin pt-6 pb-10 aparecer">
+
+  <!-- Marca -->
+  <header class="flex flex-col items-center text-center">
+    {% if fondo_escudo or fondo_escudo_pc %}<h1 class="sr-only">{{ barberia.nombre }}</h1><div aria-hidden="true" class="escudo-espacio -mt-6"></div>{% endif %}
+    <!-- Escudo dibujado (cuando el fondo no trae uno) -->
+    <div class="relative flex flex-col items-center{% if fondo_escudo or fondo_escudo_pc %} sin-escudo{% endif %}">
+      <svg aria-hidden="true" class="w-14 h-9 -mb-3 relative z-10 drop-shadow-[0_2px_6px_rgba(0,0,0,.6)]" viewBox="0 0 48 30">
+        <defs><linearGradient id="g-oro" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(var(--c-primary))"/><stop offset="1" stop-color="rgb(var(--c-secondary-container))"/></linearGradient></defs>
+        <path d="M4 26 L8 8 L17 17 L24 3 L31 17 L40 8 L44 26 Z" fill="url(#g-oro)"/>
+        <circle cx="8" cy="7" r="2.6" fill="url(#g-oro)"/><circle cx="24" cy="2.6" r="2.6" fill="url(#g-oro)"/><circle cx="40" cy="7" r="2.6" fill="url(#g-oro)"/>
+      </svg>
+      <div class="flex items-center gap-3">
+        <span class="estrella">★</span>
+        <div class="w-28 h-28 rounded-full p-[3px] oro-fondo shadow-[0_0_45px_rgb(var(--c-primary-container)/.45)]">
+          <img alt="{{ barberia.nombre }}" class="w-full h-full rounded-full object-cover bg-black" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'frontend/img/logo.svg' %}{% endif %}"/>
+        </div>
+        <span class="estrella">★</span>
+      </div>
+      <h1 class="marca plata text-[36px] leading-tight font-bold tracking-wide mt-3 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,.7)]">{{ barberia.nombre }}</h1>
+      <div class="flex items-center gap-3 w-full max-w-[280px] mt-0.5">
+        <span class="flex-1 h-[2px] oro-fondo opacity-80"></span>
+        <span class="text-[12px] tracking-[0.28em] uppercase oro font-semibold">{{ barberia.eslogan|default:"Haute Barberie" }}</span>
+        <span class="flex-1 h-[2px] oro-fondo opacity-80"></span>
+      </div>
+      <!-- Laureles -->
+      <svg aria-hidden="true" class="laurel absolute -left-12 top-[150px] w-10 h-16" viewBox="0 0 40 64"><use href="#rama"/></svg>
+      <svg aria-hidden="true" class="laurel absolute -right-12 top-[150px] w-10 h-16 -scale-x-100" viewBox="0 0 40 64"><use href="#rama"/></svg>
+      <svg aria-hidden="true" class="hidden">
+        <symbol id="rama" viewBox="0 0 40 64">
+          <path d="M34 62 C22 50 16 34 18 6" fill="none" stroke="url(#g-oro)" stroke-width="2"/>
+          <g fill="url(#g-oro)">
+            <ellipse cx="13" cy="12" rx="3" ry="7" transform="rotate(-30 13 12)"/>
+            <ellipse cx="12" cy="24" rx="3" ry="7" transform="rotate(-45 12 24)"/>
+            <ellipse cx="14" cy="36" rx="3" ry="7" transform="rotate(-55 14 36)"/>
+            <ellipse cx="19" cy="47" rx="3" ry="7" transform="rotate(-65 19 47)"/>
+            <ellipse cx="24" cy="18" rx="2.6" ry="6" transform="rotate(20 24 18)"/>
+            <ellipse cx="25" cy="31" rx="2.6" ry="6" transform="rotate(10 25 31)"/>
+            <ellipse cx="29" cy="43" rx="2.6" ry="6" transform="rotate(0 29 43)"/>
+          </g>
+        </symbol>
+      </svg>
     </div>
-    <div class="flex items-center gap-1.5 mb-1">
-      <span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-      <span class="font-label-sm text-label-sm uppercase tracking-widest text-primary">Haute Barberie</span>
-      <span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-    </div>
-    <p class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight">Jean Barber Atelier</p>
-    <p class="font-body-sm text-body-sm text-on-surface-variant max-w-[290px] mt-1 mb-space-sm">
-      Cortes de precisión y estilo exclusivo. Agenda tu cita en segundos.
-    </p>
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high shadow-sm">
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span class="font-label-md text-label-md text-on-surface">Lun - Dom (Mar descanso) • 9:30 AM - 7:00 PM</span>
-    </div>
+
+    <p class="mt-6 text-[30px] leading-none font-extrabold italic uppercase plata tracking-tight">La mejor barbería</p>
+    <p class="firma oro text-[44px] leading-[1.05] -mt-1">en Cortes y Estilo</p>
+    <p class="mt-3 text-[15px] text-white/80 max-w-[320px]">Cortes de precisión, tendencias modernas y un estilo único para ti.</p>
+
+    {% if horario_hoy %}
+    <span class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 borde-oro text-[12px] text-white/85">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>Abierto hoy {{ horario_hoy.apertura|time:"G:i" }} – {{ horario_hoy.cierre|time:"G:i" }}
+    </span>
+    {% endif %}
   </header>
 
-  <!-- Mensaje de error -->
-  <div class="hidden mb-space-sm px-4 py-3 rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm" id="authError"></div>
+  <!-- Lo que puede hacer el cliente -->
+  <section aria-label="Qué puedes hacer" class="grid grid-cols-4 mt-6 rounded-2xl tarjeta-negra borde-oro divide-x divide-white/10 overflow-hidden">
+    {% for icono, texto in beneficios %}
+    <div class="flex flex-col items-center gap-1.5 py-3 px-1 text-center">
+      <span class="material-symbols-outlined text-primary text-[28px]">{{ icono }}</span>
+      <span class="text-[11.5px] leading-tight text-white/90">{{ texto }}</span>
+    </div>
+    {% endfor %}
+  </section>
 
-  <!-- Segmented Auth Mode Switcher -->
-  <section aria-label="Selector de acceso" class="w-full mt-space-xs mb-space-md">
-    <div class="w-full p-1 rounded-xl bg-surface-container-lowest flex items-center shadow-inner" id="authSegment">
-      <button class="flex-1 py-2.5 rounded-lg font-label-lg text-label-lg text-on-primary bg-primary shadow-sm transition-all duration-200 text-center" id="tabLogin" onclick="switchAuthTab('login')" type="button">
-        Iniciar Sesión
+  <!-- Mensaje de error -->
+  <div class="hidden mt-4 px-4 py-3 rounded-xl bg-error-container/90 text-on-error-container text-[14px]" id="authError" role="alert"></div>
+
+  <!-- Iniciar sesión / Crear cuenta -->
+  <section aria-label="Selector de acceso" class="mt-5">
+    <div class="p-1 rounded-2xl tarjeta-negra borde-oro flex items-center" id="authSegment">
+      <button class="tab-auth activa" id="tabLogin" onclick="switchAuthTab('login')" type="button">
+        <span class="material-symbols-outlined text-[22px]">person</span>Iniciar Sesión
       </button>
-      <button class="flex-1 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant bg-transparent transition-all duration-200 text-center hover:text-on-surface" id="tabRegister" onclick="switchAuthTab('register')" type="button">
-        Crear Cuenta
+      <button class="tab-auth" id="tabRegister" onclick="switchAuthTab('register')" type="button">
+        <span class="material-symbols-outlined text-[22px]">person_add</span>Crear Cuenta
       </button>
     </div>
   </section>
 
-  <!-- Auth Form Container -->
-  <main class="w-full bg-surface-container rounded-xl p-space-md shadow-xl flex flex-col gap-space-sm">
-    <form class="flex flex-col gap-space-sm" id="authForm">
-      <!-- Nombre (solo registro) -->
-      <div class="flex-col gap-1 hidden" id="nombreField">
-        <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline" for="nombreInput">Nombre</label>
-        <div class="h-[52px] bg-surface-container-high rounded-lg px-3.5 flex items-center gap-3 focus-within:bg-surface-bright transition-colors shadow-inner">
-          <span class="material-symbols-outlined text-outline text-[20px]">badge</span>
-          <input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none" id="nombreInput" placeholder="Tu nombre" type="text"/>
-        </div>
+  <main class="mt-3 rounded-2xl tarjeta-negra borde-oro p-5 flex flex-col gap-4 shadow-2xl">
+    <form class="flex flex-col gap-4" id="authForm">
+      <div class="flex-col gap-1.5 hidden" id="nombreField">
+        <label class="etiqueta" for="nombreInput"><span class="material-symbols-outlined">badge</span>Nombre</label>
+        <div class="campo"><input autocomplete="name" id="nombreInput" placeholder="Tu nombre" type="text"/></div>
       </div>
 
-      <!-- Input: Email -->
-      <div class="flex flex-col gap-1">
-        <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline" for="emailInput">
-          Correo Electrónico
-        </label>
-        <div class="h-[52px] bg-surface-container-high rounded-lg px-3.5 flex items-center gap-3 focus-within:bg-surface-bright transition-colors shadow-inner">
-          <span class="material-symbols-outlined text-outline text-[20px]">mail</span>
-          <input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none" id="emailInput" placeholder="tu@correo.com" required="" type="email"/>
-        </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="etiqueta" for="emailInput"><span class="material-symbols-outlined">mail</span>Correo electrónico</label>
+        <div class="campo"><input autocomplete="email" id="emailInput" placeholder="tu@correo.com" required type="email"/></div>
       </div>
 
-      <!-- Input: WhatsApp (solo registro) -->
-      <div class="flex-col gap-1 hidden" id="phoneField">
+      <div class="flex-col gap-1.5 hidden" id="phoneField">
+        <label class="etiqueta" for="phoneInput"><span class="material-symbols-outlined">chat</span>WhatsApp o móvil</label>
+        <div class="campo"><input autocomplete="tel" id="phoneInput" placeholder="099 123 4567" type="tel"/></div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
-          <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline" for="phoneInput">
-            WhatsApp o Móvil
-          </label>
-          <span class="font-label-sm text-label-sm text-primary flex items-center gap-1">
-            <span class="material-symbols-outlined text-[12px]">notifications_active</span>
-            Aviso 10m antes
-          </span>
+          <label class="etiqueta" for="passInput"><span class="material-symbols-outlined">lock</span>Contraseña</label>
+          <button class="text-[13px] text-primary font-semibold hover:underline" id="btnOlvideClave" type="button">¿Olvidaste tu clave?</button>
         </div>
-        <div class="h-[52px] bg-surface-container-high rounded-lg px-3.5 flex items-center gap-3 focus-within:bg-surface-bright transition-colors shadow-inner">
-          <span class="material-symbols-outlined text-outline text-[20px]">chat</span>
-          <input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none" id="phoneInput" placeholder="099 123 4567" type="tel"/>
-        </div>
-      </div>
-
-      <!-- Input: Password -->
-      <div class="flex flex-col gap-1">
-        <div class="flex items-center justify-between">
-          <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline" for="passInput">
-            Contraseña
-          </label>
-          <button class="font-label-sm text-label-sm text-primary hover:underline" id="btnOlvideClave" type="button">
-            ¿Olvidaste tu clave?
-          </button>
-        </div>
-        <div class="h-[52px] bg-surface-container-high rounded-lg px-3.5 flex items-center gap-3 focus-within:bg-surface-bright transition-colors shadow-inner">
-          <span class="material-symbols-outlined text-outline text-[20px]">lock</span>
-          <input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none" id="passInput" placeholder="••••••••" required="" type="password"/>
-          <button class="text-outline hover:text-on-surface flex items-center" onclick="togglePassVisibility()" type="button">
-            <span class="material-symbols-outlined text-[20px]" id="passToggleIcon">visibility_off</span>
+        <div class="campo">
+          <input autocomplete="current-password" id="passInput" placeholder="••••••••" required type="password"/>
+          <button aria-label="Mostrar contraseña" class="text-white/60 hover:text-white flex items-center" onclick="togglePassVisibility()" type="button">
+            <span class="material-symbols-outlined text-[22px]" id="passToggleIcon">visibility_off</span>
           </button>
         </div>
       </div>
 
-      <!-- Remember Me Row -->
-      <div class="flex items-center justify-between pt-1">
-        <label class="flex items-center gap-2 cursor-pointer select-none">
-          <input checked="" class="w-4 h-4 rounded bg-surface-container-high text-primary-container focus:ring-0 focus:ring-offset-0 border-0" type="checkbox"/>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">Recordarme</span>
-        </label>
-      </div>
+      <label class="hidden items-start gap-2.5 cursor-pointer select-none" id="termsField">
+        <input class="mt-0.5 w-5 h-5 accent-primary-container shrink-0" id="termsInput" type="checkbox"/>
+        <span class="text-[13px] text-white/75">
+          Acepto los <a class="text-primary underline" href="/legal/" target="_blank" rel="noopener">términos y la política de privacidad</a>
+          y autorizo el uso de mis datos para gestionar mis citas.
+        </span>
+      </label>
 
-      <!-- Primary Action CTA -->
-      <button class="w-full h-[52px] rounded-lg bg-primary text-on-primary font-label-lg text-label-lg uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition-transform mt-space-xs font-semibold" type="submit" id="authSubmitBtn">
-        <span class="material-symbols-outlined text-[20px]">content_cut</span>
-        <span id="submitBtnLabel">Ingresar y Agendar Cita</span>
+      <label class="flex items-center gap-2.5 cursor-pointer select-none" id="rememberField">
+        <input checked class="w-5 h-5 accent-primary-container" id="rememberInput" type="checkbox"/>
+        <span class="text-[14px] text-white/85">Recordarme en este dispositivo</span>
+      </label>
+
+      <button class="w-full h-14 rounded-xl oro-fondo brillo-boton font-extrabold text-[14px] min-[400px]:text-[16px] uppercase tracking-wide flex items-center justify-center gap-2 px-3 whitespace-nowrap active:scale-[0.98] transition-transform disabled:opacity-60" id="authSubmitBtn" type="submit">
+        <span class="material-symbols-outlined text-[24px]">content_cut</span>
+        <span id="submitBtnLabel">Ingresar y agendar mi cita</span>
+        <span class="material-symbols-outlined text-[22px]">arrow_forward</span>
       </button>
     </form>
 
     <!-- Recuperar contraseña (oculto por defecto) -->
-    <form class="hidden flex-col gap-space-sm" id="recoverForm">
+    <form class="hidden flex-col gap-4" id="recoverForm">
       <div class="flex items-center justify-between">
-        <p class="font-headline-sm text-headline-sm text-on-surface">Recuperar contraseña</p>
-        <button class="font-label-sm text-label-sm text-primary hover:underline" id="btnVolverLogin" type="button">
-          Volver
-        </button>
+        <p class="marca text-[20px] oro font-bold">Recuperar contraseña</p>
+        <button class="text-[13px] text-primary font-semibold hover:underline" id="btnVolverLogin" type="button">Volver</button>
+      </div>
+      <div class="hidden px-4 py-3 rounded-xl bg-primary/10 text-primary text-[14px]" id="recoverInfo"></div>
+      <div class="hidden px-4 py-3 rounded-xl bg-error-container/90 text-on-error-container text-[14px]" id="recoverError"></div>
+
+      <div class="flex flex-col gap-1.5" id="recoverPaso1">
+        <label class="etiqueta" for="recoverEmailInput"><span class="material-symbols-outlined">mail</span>Correo electrónico</label>
+        <div class="campo"><input id="recoverEmailInput" placeholder="tu@correo.com" type="email"/></div>
+        <button class="w-full h-12 mt-2 rounded-xl oro-fondo brillo-boton font-bold" id="btnEnviarCodigo" type="button">Enviar código</button>
       </div>
 
-      <div class="hidden mb-1 px-4 py-3 rounded-lg bg-primary/10 text-primary font-body-sm text-body-sm" id="recoverInfo"></div>
-      <div class="hidden mb-1 px-4 py-3 rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm" id="recoverError"></div>
-
-      <!-- Paso 1: pedir el código -->
-      <div class="flex flex-col gap-1" id="recoverPaso1">
-        <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline" for="recoverEmailInput">
-          Correo Electrónico
-        </label>
-        <div class="h-[52px] bg-surface-container-high rounded-lg px-3.5 flex items-center gap-3 focus-within:bg-surface-bright transition-colors shadow-inner">
-          <span class="material-symbols-outlined text-outline text-[20px]">mail</span>
-          <input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none" id="recoverEmailInput" placeholder="tu@correo.com" type="email"/>
+      <div class="hidden flex-col gap-4" id="recoverPaso2">
+        <div class="flex flex-col gap-1.5">
+          <label class="etiqueta" for="recoverCodigoInput"><span class="material-symbols-outlined">pin</span>Código (6 dígitos)</label>
+          <div class="campo"><input class="tracking-[0.3em]" id="recoverCodigoInput" inputmode="numeric" maxlength="6" placeholder="000000" type="text"/></div>
         </div>
-        <button class="w-full h-[48px] mt-space-xs rounded-lg bg-primary text-on-primary font-label-lg text-label-lg font-semibold" id="btnEnviarCodigo" type="button">
-          Enviar código
-        </button>
-      </div>
-
-      <!-- Paso 2: código + nueva contraseña -->
-      <div class="hidden flex-col gap-space-sm" id="recoverPaso2">
-        <div class="flex flex-col gap-1">
-          <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline" for="recoverCodigoInput">
-            Código (6 dígitos)
-          </label>
-          <div class="h-[52px] bg-surface-container-high rounded-lg px-3.5 flex items-center gap-3 focus-within:bg-surface-bright transition-colors shadow-inner">
-            <span class="material-symbols-outlined text-outline text-[20px]">pin</span>
-            <input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none tracking-[0.3em]" id="recoverCodigoInput" inputmode="numeric" maxlength="6" placeholder="000000" type="text"/>
-          </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="etiqueta" for="recoverNuevaPassInput"><span class="material-symbols-outlined">lock_reset</span>Nueva contraseña</label>
+          <div class="campo"><input autocomplete="new-password" data-ver-clave id="recoverNuevaPassInput" placeholder="••••••••" type="password"/></div>
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline" for="recoverNuevaPassInput">
-            Nueva contraseña
-          </label>
-          <div class="h-[52px] bg-surface-container-high rounded-lg px-3.5 flex items-center gap-3 focus-within:bg-surface-bright transition-colors shadow-inner">
-            <span class="material-symbols-outlined text-outline text-[20px]">lock_reset</span>
-            <input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none" id="recoverNuevaPassInput" placeholder="••••••••" type="password"/>
-          </div>
-        </div>
-        <button class="w-full h-[48px] rounded-lg bg-primary text-on-primary font-label-lg text-label-lg font-semibold" id="btnCambiarClave" type="button">
-          Cambiar contraseña
-        </button>
+        <button class="w-full h-12 rounded-xl oro-fondo brillo-boton font-bold" id="btnCambiarClave" type="button">Cambiar contraseña</button>
       </div>
     </form>
+
+    {% if google_client_id %}
+    <section class="flex flex-col gap-3" id="googleSection">
+      <div class="flex items-center gap-3">
+        <span class="flex-1 h-px bg-primary-container/40"></span>
+        <span class="text-[12px] tracking-[0.15em] uppercase text-white/70">o continúa con</span>
+        <span class="flex-1 h-px bg-primary-container/40"></span>
+      </div>
+      <div class="w-full flex justify-center" id="googleButtonContainer"></div>
+    </section>
+    {% endif %}
+
+    <p class="text-center text-[12px] text-white/60">
+      Al continuar aceptas nuestros <a class="text-primary underline" href="/legal/" target="_blank" rel="noopener">Términos de uso</a> y <a class="text-primary underline" href="/legal/" target="_blank" rel="noopener">Política de privacidad</a>.
+    </p>
   </main>
 
-  {% if google_client_id %}
-  <!-- Google Sign-In -->
-  <section class="w-full mt-space-sm" id="googleSection">
-    <div class="relative flex items-center justify-center my-1">
-      <div class="w-full h-px bg-surface-container-high"></div>
-      <span class="absolute px-3 font-label-sm text-label-sm text-outline uppercase bg-surface tracking-wider">o ingresa con</span>
-    </div>
-    <div class="w-full flex justify-center mt-space-sm" id="googleButtonContainer"></div>
-  </section>
-  {% endif %}
+  <a class="mt-4 w-full h-12 rounded-xl tarjeta-negra borde-oro text-white/90 flex items-center justify-center gap-2 text-[14px] hover:bg-black/60 transition-colors" href="{% url 'frontend:servicios' barberia.slug %}">
+    <span class="material-symbols-outlined text-primary text-[20px]">storefront</span>
+    Ver cortes, barberos y precios sin entrar
+    <span class="material-symbols-outlined text-white/50 text-[18px]">arrow_forward</span>
+  </a>
+</div>
 
-  <!-- Guest Exploration Banner -->
-  <section class="mt-space-sm mb-space-sm flex flex-col gap-2">
-    <a href="{% url 'frontend:servicios' %}" class="w-full py-3 rounded-lg bg-surface-container-low text-on-surface flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors">
-      <span class="material-symbols-outlined text-[18px] text-primary">storefront</span>
-      <span class="font-label-md text-label-md">Continuar como invitado a ver cortes y precios</span>
-      <span class="material-symbols-outlined text-[16px] text-outline">arrow_forward</span>
-    </a>
-  </section>
-
-  <!-- Key Value Badges -->
-  <section aria-label="Políticas del Atelier" class="w-full bg-surface-container-lowest rounded-xl p-space-sm flex flex-col gap-2 mb-space-sm shadow-sm">
-    <div class="flex items-center gap-2.5 px-1">
-      <span class="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-primary text-[15px]">verified_user</span>
-      </span>
-      <p class="font-body-sm text-body-sm text-on-surface-variant leading-tight">
-        <strong class="text-on-surface font-semibold">Anticipo Seguro:</strong> Reserva con el 50% o liquida tu servicio completo.
-      </p>
-    </div>
-    <div class="flex items-center gap-2.5 px-1">
-      <span class="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-primary text-[15px]">timer</span>
-      </span>
-      <p class="font-body-sm text-body-sm text-on-surface-variant leading-tight">
-        <strong class="text-on-surface font-semibold">Puntualidad:</strong> 10 min de recordatorio vía email • 15 min de tolerancia máxima.
-      </p>
-    </div>
-  </section>
+<style>
+  .tab-auth { flex: 1; height: 3.25rem; border-radius: .9rem; display: flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 700; font-size: 16px; color: rgba(255,255,255,.85); transition: all .2s; }
+  .tab-auth.activa { background: linear-gradient(180deg, rgb(var(--c-primary)), rgb(var(--c-primary-container)) 60%, rgb(var(--c-secondary-container))); color: #1a1205; box-shadow: 0 6px 18px rgb(var(--c-primary-container) / .3), inset 0 1px 0 rgba(255,255,255,.4); }
+</style>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>window.GOOGLE_CLIENT_ID = "{{ google_client_id|default:'' }}";</script>
-<script src="{% static 'frontend/js/login.js' %}"></script>
+<script src="{% static_v 'frontend/js/login.js' %}"></script>
 {% endblock %}

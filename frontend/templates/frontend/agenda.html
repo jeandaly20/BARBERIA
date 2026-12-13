@@ -1,132 +1,110 @@
 {% extends "frontend/base.html" %}
-{% load static %}
-{% block title %}Agenda — Jean Barber Atelier{% endblock %}
+{% load static estaticos %}
+{% block title %}Agenda — {{ barberia.nombre }}{% endblock %}
 
 {% block header %}
-<header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.3)]">
-  <div class="h-16 px-margin flex items-center justify-between">
-    <div class="flex items-center gap-space-sm">
-      <img alt="Jean Barber Atelier" class="h-8 w-auto object-contain" src="{% static 'frontend/img/logo.svg' %}"/>
-      <div class="flex flex-col">
-        <span class="font-headline-sm text-headline-sm text-primary tracking-tight leading-none">Jean Barber Atelier</span>
-        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Agenda</span>
-      </div>
-    </div>
-    <a href="{% url 'frontend:perfil' %}" class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-      <span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
-    </a>
-  </div>
-</header>
+{% include "frontend/_cabecera_cliente.html" with titulo="Agenda" icono="calendar_month" %}
 {% endblock %}
 
-{% block main_extra_classes %} pt-16 pb-24{% endblock %}
+{% block main_extra_classes %} pt-16 lg:pt-20 pb-24{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Foto decorativa a la derecha (solo PC): la de la barbería o, si no subió una, la genérica. */
+  .foto-lateral { background: {% if foto_lateral_url %}url("{{ foto_lateral_url }}") center / cover no-repeat{% else %}url("{% static 'frontend/img/fondo-login.webp' %}") 88% center / cover no-repeat{% endif %}; }
+  .barbero-activo { border-color: rgb(var(--c-primary-container)) !important; box-shadow: 0 0 0 1px rgb(var(--c-primary-container) / .6), 0 10px 30px rgb(var(--c-primary-container) / .2); }
+  details[open] .flecha-politicas { transform: rotate(180deg); }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="flex flex-col w-full px-margin pb-32 space-y-space-lg">
-  <!-- Selector de Semana -->
-  <section class="flex flex-col space-y-space-sm pt-space-xs">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-space-xs">
-        <span class="material-symbols-outlined text-primary text-[20px]">calendar_today</span>
-        <span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Semana Actual</span>
-      </div>
-      <div class="flex items-center space-x-1">
-        <button aria-label="Semana anterior" class="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center active:scale-95 transition-transform" id="prev-week-btn">
-          <span class="material-symbols-outlined text-[18px]">chevron_left</span>
-        </button>
-        <button aria-label="Semana siguiente" class="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center active:scale-95 transition-transform" id="next-week-btn">
-          <span class="material-symbols-outlined text-[18px]">chevron_right</span>
-        </button>
-      </div>
-    </div>
-    <div class="flex items-baseline justify-between">
-      <h2 class="font-headline-md text-headline-md text-on-surface font-semibold" id="week-range-label">—</h2>
-    </div>
-    <div class="flex space-x-space-xs overflow-x-auto py-1 -mx-margin px-margin scrollbar-none snap-x" id="day-chips"></div>
-  </section>
+<div class="w-full max-w-7xl mx-auto px-margin lg:grid lg:grid-cols-[minmax(0,1fr)_38%] lg:gap-6">
+  <div class="flex flex-col pt-4 pb-44 lg:pb-40 space-y-6 min-w-0 aparecer">
+    <!-- Tu servicio -->
+    <div class="hidden" id="servicio-elegido"></div>
 
-  <!-- Banner día cerrado -->
-  <div class="hidden flex items-center space-x-space-sm bg-surface-container-high p-space-md rounded-xl shadow-sm" id="rest-day-banner">
-    <div class="w-10 h-10 rounded-full bg-error-container/40 flex items-center justify-center flex-shrink-0">
-      <span class="material-symbols-outlined text-error text-[22px]">event_busy</span>
-    </div>
-    <div class="flex flex-col">
-      <span class="font-label-lg text-label-lg text-on-surface font-semibold">Martes: Día de Descanso</span>
-      <span class="font-body-sm text-body-sm text-on-surface-variant">Jean Atelier permanece cerrado por mantenimiento y descanso semanal. Selecciona otro día.</span>
-    </div>
-  </div>
-
-  <!-- Horarios -->
-  <div class="flex flex-col space-y-space-lg" id="schedule-container">
-    <section class="flex flex-col space-y-space-sm">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-space-xs text-on-surface">
-          <span class="material-symbols-outlined text-primary text-[18px]">wb_twilight</span>
-          <span class="font-headline-sm text-headline-sm">Turnos Mañana</span>
-        </div>
-      </div>
-      <div class="grid grid-cols-3 gap-space-xs" id="slots-manana"></div>
+    <!-- Barberos -->
+    <section class="hidden flex flex-col gap-2" id="barber-section">
+      <h2 class="flex items-center gap-2.5 text-white text-[18px] font-bold uppercase tracking-wide"><span class="material-symbols-outlined text-primary text-[26px]">person</span>Elige a tu barbero</h2>
+      <p class="text-[14px] text-white/75 -mt-1">Mira sus trabajos y elige con quién quieres tu corte.</p>
+      <div class="flex gap-4 overflow-x-auto py-2 -mx-margin px-margin scrollbar-none snap-x" id="barber-chips"></div>
     </section>
 
-    <div class="flex items-center justify-between px-space-md py-3 rounded-xl bg-surface-container-low text-on-surface-variant">
-      <div class="flex items-center space-x-space-sm">
-        <span class="material-symbols-outlined text-secondary text-[20px]">restaurant</span>
-        <div class="flex flex-col">
-          <span class="font-label-md text-label-md text-on-surface font-semibold">12:30 PM — 1:30 PM</span>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">Horario de Almuerzo (No disponible)</span>
+    <!-- Día -->
+    <section class="flex flex-col gap-3">
+      <h2 class="flex items-center gap-2.5 text-white text-[18px] font-bold uppercase tracking-wide"><span class="material-symbols-outlined text-primary text-[26px]">calendar_month</span>Elige el día</h2>
+      <div class="flex items-center gap-3">
+        <div class="flex-1 h-12 sm:h-14 rounded-2xl tarjeta flex items-center gap-2 sm:gap-3 px-3 sm:px-4 min-w-0">
+          <span class="material-symbols-outlined text-primary text-[22px]">date_range</span>
+          <span class="text-white text-[15px] sm:text-[18px] lg:text-[22px] font-bold truncate" id="week-range-label">—</span>
         </div>
+        <button aria-label="Semana anterior" class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl tarjeta text-white flex items-center justify-center active:scale-95 transition-transform" id="prev-week-btn"><span class="material-symbols-outlined">chevron_left</span></button>
+        <button aria-label="Semana siguiente" class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl tarjeta text-white flex items-center justify-center active:scale-95 transition-transform" id="next-week-btn"><span class="material-symbols-outlined">chevron_right</span></button>
       </div>
-      <span class="font-label-sm text-label-sm bg-surface-container-high px-2 py-0.5 rounded text-on-surface-variant uppercase tracking-wider">Receso</span>
+      <div class="flex gap-2 overflow-x-auto py-1 -mx-margin px-margin scrollbar-none snap-x" id="day-chips"></div>
+    </section>
+
+    <!-- Día cerrado -->
+    <div class="hidden flex items-center gap-3 rounded-2xl tarjeta p-4" id="rest-day-banner">
+      <span class="w-10 h-10 rounded-full bg-error-container/40 flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-error">event_busy</span></span>
+      <div>
+        <p class="text-white font-semibold">Día de descanso</p>
+        <p class="text-[13px] text-white/70">{{ barberia.nombre }} no atiende este día. Elige otro día.</p>
+      </div>
     </div>
 
-    <section class="flex flex-col space-y-space-sm">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-space-xs text-on-surface">
-          <span class="material-symbols-outlined text-secondary-container text-[18px]">wb_sunny</span>
-          <span class="font-headline-sm text-headline-sm">Turnos Tarde</span>
+    <!-- Horas -->
+    <div class="flex flex-col gap-5" id="schedule-container">
+      <section class="flex flex-col gap-2.5">
+        <h3 class="flex items-center gap-2 text-white font-semibold"><span class="material-symbols-outlined text-primary text-[20px]">wb_twilight</span>Turnos de la mañana</h3>
+        <div class="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2" id="slots-manana"></div>
+      </section>
+      <div id="lunch-banner" class="flex items-center justify-between rounded-2xl tarjeta px-4 py-3">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-primary">restaurant</span>
+          <div>
+            <p id="lunch-text" class="text-white font-semibold text-[14px]"></p>
+            <p class="text-[12px] text-white/65">Horario de almuerzo (no disponible)</p>
+          </div>
         </div>
-        <span class="font-label-sm text-label-sm text-on-surface-variant">Hasta 7:00 PM</span>
+        <span class="text-[11px] uppercase tracking-wider rounded-md bg-white/10 px-2 py-0.5 text-white/75">Receso</span>
       </div>
-      <div class="grid grid-cols-3 gap-space-xs" id="slots-tarde"></div>
-    </section>
+      <section class="flex flex-col gap-2.5">
+        <h3 class="flex items-center gap-2 text-white font-semibold"><span class="material-symbols-outlined text-primary text-[20px]">wb_sunny</span>Turnos de la tarde</h3>
+        <div class="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2" id="slots-tarde"></div>
+      </section>
+    </div>
+
+    <!-- Políticas (desplegable) -->
+    <details class="rounded-2xl tarjeta overflow-hidden group">
+      <summary class="list-none cursor-pointer flex items-center justify-between gap-3 p-4">
+        <span class="flex items-center gap-3 text-white font-bold text-[17px]"><span class="material-symbols-outlined text-primary text-[26px]">workspace_premium</span>Puntualidad &amp; Políticas</span>
+        <span class="material-symbols-outlined text-white/80 flecha-politicas transition-transform">expand_more</span>
+      </summary>
+      <div class="px-4 pb-4 space-y-2.5 text-[14px]">
+        <p class="flex gap-2 text-white/85"><span class="material-symbols-outlined text-primary text-[18px]">check_circle</span><span><strong class="text-primary">Llega 10 minutos antes</strong> de tu hora para prepararte.</span></p>
+        <p class="flex gap-2 text-white/85"><span class="material-symbols-outlined text-error text-[18px]">warning</span><span><strong class="text-error">Tolerancia máxima de 15 minutos.</strong> Pasado ese tiempo el turno se libera y se pierde el anticipo.</span></p>
+        <p class="flex gap-2 text-white/85"><span class="material-symbols-outlined text-primary text-[18px]">event_busy</span><span>Puedes cancelar hasta <strong class="text-white">{{ barberia.horas_minimas_cancelacion }} hora{{ barberia.horas_minimas_cancelacion|pluralize }} antes</strong> desde "Citas".</span></p>
+      </div>
+    </details>
   </div>
 
-  <!-- Políticas -->
-  <section class="rounded-xl bg-surface-container p-space-md shadow-md space-y-space-sm relative overflow-hidden">
-    <div class="flex items-center space-x-space-xs text-primary">
-      <span class="material-symbols-outlined text-[20px]">timer</span>
-      <h3 class="font-headline-sm text-headline-sm text-on-surface">Puntualidad &amp; Políticas</h3>
-    </div>
-    <div class="space-y-space-xs">
-      <div class="flex items-start space-x-2">
-        <span class="material-symbols-outlined text-primary text-[16px] mt-0.5 flex-shrink-0">check_circle</span>
-        <p class="font-body-md text-body-md text-on-surface">
-          <strong class="font-semibold text-primary">Llegar 10 min antes</strong> de la hora acordada para acondicionar tu cabello y barba.
-        </p>
-      </div>
-      <div class="flex items-start space-x-2">
-        <span class="material-symbols-outlined text-error text-[16px] mt-0.5 flex-shrink-0">warning</span>
-        <p class="font-body-md text-body-md text-on-surface-variant">
-          <strong class="font-semibold text-error">Tolerancia máxima de 15 min.</strong> Pasado ese tiempo el turno se cancela automáticamente y se pierde el anticipo sin excepción.
-        </p>
-      </div>
-    </div>
-  </section>
+  <!-- Foto decorativa (PC) -->
+  <aside aria-hidden="true" class="hidden lg:block sticky top-20 h-[calc(100vh-5rem-72px)] my-4 rounded-3xl overflow-hidden foto-lateral">
+    <div class="w-full h-full bg-gradient-to-r from-[#070708] via-transparent to-transparent"></div>
+  </aside>
+</div>
 
-  <!-- Dock inferior -->
-  <div class="fixed bottom-20 inset-x-0 z-40 bg-surface-container-high/95 backdrop-blur-xl px-margin py-3.5 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
-    <div class="flex items-center justify-between mb-2.5">
-      <div class="flex flex-col">
-        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Tu Turno</span>
-        <div class="flex items-center space-x-1.5">
-          <span class="material-symbols-outlined text-primary text-[16px]">event_available</span>
-          <span class="font-label-lg text-label-lg text-on-surface font-semibold truncate" id="appointment-summary">Elegí día y hora</span>
-        </div>
-      </div>
+<!-- Barra dorada: tu turno + continuar -->
+<div class="fixed bottom-[76px] inset-x-0 z-40 px-margin pb-2">
+  <div class="max-w-7xl mx-auto rounded-2xl oro-fondo brillo-boton p-2.5 pl-4 flex items-center gap-3">
+    <div class="min-w-0 flex-1">
+      <p class="text-[11px] uppercase tracking-wider font-bold opacity-80">Tu turno</p>
+      <p class="flex items-center gap-1.5 font-bold truncate"><span class="material-symbols-outlined text-[18px]">event_available</span><span class="truncate" id="appointment-summary">Elige día y hora</span></p>
     </div>
-    <button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg font-bold flex items-center justify-center space-x-space-xs shadow-[0_4px_20px_rgba(245,158,11,0.35)] active:scale-[0.98] transition-transform disabled:opacity-40" id="book-btn" disabled>
-      <span>Continuar al pago</span>
-      <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+    <span class="hidden sm:block w-px h-10 bg-black/20"></span>
+    <button class="h-12 px-5 lg:px-10 rounded-xl bg-white/35 hover:bg-white/45 border border-black/10 font-bold text-[15px] lg:text-[17px] flex items-center gap-2 shrink-0 active:scale-[0.98] transition disabled:opacity-50" id="book-btn" disabled>
+      Continuar al pago<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
     </button>
   </div>
 </div>
@@ -137,5 +115,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'frontend/js/agenda.js' %}"></script>
+<script src="{% static_v 'frontend/js/agenda.js' %}"></script>
 {% endblock %}

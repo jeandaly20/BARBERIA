@@ -19,7 +19,7 @@ class Command(BaseCommand):
         hoy = ahora.date()
         limite = ahora + timedelta(minutes=RECORDATORIO_MINUTOS_ANTES)
 
-        candidatas = Cita.objects.filter(
+        candidatas = Cita.objects.select_related("barberia", "cliente", "servicio", "barbero").filter(
             fecha=hoy,
             estado=Cita.ESTADO_CONFIRMADA,
             recordatorio_enviado=False,

@@ -8,19 +8,23 @@ from django.test import TestCase
 from django.utils import timezone
 
 from citas.models import Cita, Servicio
+from barberias.testing import crear_barberia
 from usuarios.models import Usuario
 
 
 class ComandosTestsBase(TestCase):
     def setUp(self):
+        self.barberia = crear_barberia()
         self.cliente = Usuario.objects.create_user(email="cliente@example.com", password="claveSegura123")
         self.servicio = Servicio.objects.create(
-            nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
+            barberia=self.barberia, nombre="Corte de prueba", precio=Decimal("4.00"), duracion_minutos=30
         )
 
     def _crear_cita(self, **overrides):
         ahora = timezone.localtime(timezone.now())
         defaults = dict(
+            barberia=self.barberia,
+            barbero=self.barberia.barberos.first(),
             cliente=self.cliente,
             servicio=self.servicio,
             fecha=ahora.date(),
@@ -85,7 +89,22 @@ class ResumenDiarioTests(ComandosTestsBase):
         self._crear_cita()
         self._crear_cita(hora_inicio=(timezone.localtime() + timedelta(hours=1)).time())
 
+        otra = crear_barberia(slug="otra-barberia")
+
         call_command("resumen_diario_propietario", stdout=StringIO())
 
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("2 cita", mail.outbox[0].body)
+        # Cada barbería recibe SU resumen, en SU correo, sin las citas de las demás.
+        mios = [m for m in mail.outbox if m.to == [self.barberia.email_notificaciones]]
+        de_otra = [m for m in mail.outbox if m.to == [otra.email_notificaciones]]
+        self.assertEqual(len(mios), 1)
+        self.assertIn("2 cita", mios[0].body)
+        self.assertEqual(len(de_otra), 1)
+        self.assertIn("no tienes citas", de_otra[0].body)
+
+    def test_barberia_inactiva_no_recibe_resumen(self):
+        self.barberia.activa = False
+        self.barberia.save()
+
+        call_command("resumen_diario_propietario", stdout=StringIO())
+
+        self.assertFalse([m for m in mail.outbox if m.to == [self.barberia.email_notificaciones]])

@@ -1,19 +1,12 @@
 {% extends "frontend/base.html" %}
-{% load static %}
-{% block title %}Mi perfil — Jean Barber Atelier{% endblock %}
+{% load static estaticos %}
+{% block title %}Mi perfil — {{ barberia.nombre }}{% endblock %}
 
 {% block header %}
-<header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.3)]">
-  <div class="h-16 px-margin flex items-center justify-between">
-    <div class="flex items-center gap-space-sm">
-      <img alt="Jean Barber Atelier" class="h-8 w-auto object-contain" src="{% static 'frontend/img/logo.svg' %}"/>
-      <span class="font-headline-sm text-headline-sm text-primary tracking-tight leading-none">Mi Perfil</span>
-    </div>
-  </div>
-</header>
+{% include "frontend/_cabecera_cliente.html" with titulo="Mi perfil" icono="person" %}
 {% endblock %}
 
-{% block main_extra_classes %} pt-16 pb-24{% endblock %}
+{% block main_extra_classes %} pt-16 lg:pt-20 pb-24{% endblock %}
 
 {% block content %}
 <div class="flex flex-col w-full px-margin py-space-md space-y-space-md">
@@ -21,9 +14,18 @@
     <p class="font-body-sm text-body-sm text-on-surface-variant">Cargando…</p>
   </div>
 
+  <p class="hidden" id="perfil-aviso" role="status"></p>
+
   <button class="w-full h-12 rounded-lg bg-error-container text-on-error-container font-label-lg text-label-lg font-bold" id="btn-logout">
     Cerrar sesión
   </button>
+
+  <button class="hidden w-full h-10 rounded-lg text-error font-label-md text-label-md underline" id="btn-eliminar-cuenta">
+    Eliminar mi cuenta
+  </button>
+  <p class="text-center font-body-sm text-[11px] text-on-surface-variant">
+    <a class="underline" href="/legal/" target="_blank" rel="noopener">Términos y política de privacidad</a>
+  </p>
 </div>
 {% endblock %}
 
@@ -32,5 +34,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'frontend/js/perfil.js' %}"></script>
+<script src="{% static_v 'frontend/js/perfil.js' %}"></script>
 {% endblock %}

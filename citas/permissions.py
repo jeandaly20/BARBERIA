@@ -1,3 +1,3 @@
-from core.permissions import EsClienteDuenoOPropietario, EsPropietario
+from core.permissions import AdministraLaBarberiaDeLaCita, EsClienteDuenoOPropietario, EsPropietario
 
-__all__ = ["EsPropietario", "EsClienteDuenoOPropietario"]
+__all__ = ["EsPropietario", "EsClienteDuenoOPropietario", "AdministraLaBarberiaDeLaCita"]

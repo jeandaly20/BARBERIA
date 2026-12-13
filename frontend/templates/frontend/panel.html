@@ -1,0 +1,114 @@
+{% extends "frontend/base.html" %}
+{% load static estaticos %}
+{% block title %}Mi panel{% endblock %}
+
+{% block extra_head %}
+<meta name="robots" content="noindex"/>
+<style>
+  .panel-input { width: 100%; height: 2.75rem; border-radius: 0.6rem; background: rgba(31,31,35,.9); border: 1px solid rgba(255,255,255,.08); padding: 0 0.75rem; color: #ededee; }
+  textarea.panel-input { height: auto; padding: .6rem .75rem; }
+  .panel-input:focus { outline: 2px solid rgb(var(--c-primary-container)); outline-offset: 0; }
+  .panel-label { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #a08e7a; margin-bottom: .25rem; }
+  .panel-card { border-radius: 1rem; padding: 1rem; background: linear-gradient(160deg, rgba(31,31,35,.8), rgba(14,14,16,.78)); border: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+  .btn { height: 2.5rem; padding: 0 0.9rem; border-radius: 0.6rem; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; transition: transform .12s ease, filter .12s ease; }
+  .btn:active { transform: scale(.97); }
+  .btn-primario { background: linear-gradient(135deg, rgb(var(--c-primary-container)), rgb(var(--c-secondary-container))); color: rgb(var(--c-on-primary-container)); box-shadow: 0 6px 18px rgb(var(--c-primary-container) / .25); }
+  .btn-secundario { background: rgba(42,42,47,.92); color: #ededee; }
+  .btn-peligro { background: rgba(147,0,10,.45); color: #ffdad6; }
+  .btn:disabled { opacity: .5; }
+  .chip { padding: .15rem .55rem; border-radius: 9999px; font-size: 11px; font-weight: 700; }
+  .chip-opcion { padding: .45rem .8rem; border-radius: 9999px; font-size: 13px; font-weight: 600; background: rgba(45,52,73,.9); color: #d8c3ad; border: 1px solid transparent; }
+  .chip-opcion[aria-pressed="true"] { background: rgb(var(--c-primary-container) / .18); color: rgb(var(--c-primary)); border-color: rgb(var(--c-primary-container) / .6); }
+  .tab-btn[aria-current="page"] .tab-icono { background: rgb(var(--c-primary-container) / .18); color: rgb(var(--c-primary)); font-variation-settings: 'FILL' 1; }
+  .tab-icono { width: 3.25rem; height: 1.9rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+  .producto-tile:active { transform: scale(.97); }
+</style>
+{% endblock %}
+
+{% block header %}
+<header class="fixed top-0 inset-x-0 z-50 bg-surface/75 backdrop-blur-xl pt-safe border-b border-white/5 hidden" id="panel-header">
+  <div class="h-16 px-margin flex items-center justify-between gap-3 max-w-2xl mx-auto">
+    <div class="flex items-center gap-3 min-w-0">
+      <img alt="" class="w-10 h-10 rounded-full object-cover bg-surface-container-high ring-2 ring-primary-container/40 shrink-0" id="panel-logo" src="{% static 'frontend/img/logo.svg' %}"/>
+      <div class="min-w-0">
+        <p class="font-headline-sm text-headline-sm text-on-surface leading-tight truncate" id="panel-barberia">—</p>
+        <p class="font-label-sm text-label-sm text-primary uppercase tracking-wider truncate" id="panel-yo">—</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a class="btn btn-secundario" href="#" id="btn-ver-pagina" rel="noopener" target="_blank" aria-label="Ver mi página de reservas"><span class="material-symbols-outlined text-[18px]">open_in_new</span></a>
+      <button class="btn btn-secundario" id="btn-salir" type="button" aria-label="Cerrar sesión"><span class="material-symbols-outlined text-[18px]">logout</span></button>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block main_extra_classes %} pb-28{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-2xl mx-auto px-margin">
+
+  <!-- Login del equipo -->
+  <section class="hidden min-h-screen flex-col justify-center py-space-xl gap-space-md aparecer" id="vista-login">
+    <div class="text-center space-y-2">
+      <div class="mx-auto w-20 h-20 rounded-2xl brillo-marca flex items-center justify-center shadow-2xl rotate-3">
+        <span class="material-symbols-outlined text-[44px] -rotate-3">content_cut</span>
+      </div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface">Panel de la barbería</h1>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">Agenda, caja, productos y tu equipo en un solo lugar.</p>
+    </div>
+    <form class="panel-card space-y-3" id="form-login">
+      <div><label class="panel-label" for="login-email">Correo</label><input autocomplete="username" class="panel-input" id="login-email" required type="email"/></div>
+      <div><label class="panel-label" for="login-pass">Contraseña</label><input autocomplete="current-password" class="panel-input" id="login-pass" required type="password" data-ver-clave/></div>
+      <button class="btn btn-primario w-full" type="submit">Entrar</button>
+      <button class="w-full text-primary font-label-md text-label-md underline" id="btn-ir-activar" type="button">Activar cuenta / olvidé mi contraseña</button>
+    </form>
+    <form class="panel-card space-y-3 hidden" id="form-activar">
+      <p class="font-body-sm text-body-sm text-on-surface-variant">Escribe tu correo. Si te invitaron o ya tienes cuenta, te llega un código de 6 dígitos.</p>
+      <div><label class="panel-label" for="act-email">Correo</label><input class="panel-input" id="act-email" required type="email"/></div>
+      <button class="btn btn-secundario w-full" id="btn-pedir-codigo" type="button">Enviarme el código</button>
+      <div><label class="panel-label" for="act-codigo">Código</label><input class="panel-input" id="act-codigo" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"/></div>
+      <div><label class="panel-label" for="act-pass">Nueva contraseña (mínimo 8, no muy común)</label><input autocomplete="new-password" class="panel-input" id="act-pass" type="password" data-ver-clave/></div>
+      <button class="btn btn-primario w-full" type="submit">Guardar contraseña</button>
+      <button class="w-full text-primary font-label-md text-label-md underline" id="btn-volver-login" type="button">Volver</button>
+    </form>
+    <p class="hidden" id="login-aviso" role="alert"></p>
+  </section>
+
+  <!-- Contenido del panel -->
+  <div class="hidden pt-20 space-y-space-md" id="vista-panel">
+    <p class="hidden" id="panel-aviso" role="status"></p>
+    <section class="space-y-space-md aparecer" id="tab-inicio"></section>
+    <section class="hidden space-y-space-md aparecer" id="tab-agenda"></section>
+    <section class="hidden space-y-space-md aparecer" id="tab-caja"></section>
+    <section class="hidden space-y-space-md aparecer" id="tab-clientes"></section>
+    <section class="hidden space-y-space-md aparecer" id="tab-gestion"></section>
+  </div>
+</div>
+{% endblock %}
+
+{% block bottom_nav %}
+<nav class="fixed bottom-0 inset-x-0 z-50 bg-surface-container-low/85 backdrop-blur-xl pb-safe border-t border-white/5 hidden" id="panel-nav">
+  <div class="h-[68px] max-w-2xl mx-auto grid grid-cols-5">
+    <button class="tab-btn flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" data-tab="inicio" type="button">
+      <span class="tab-icono"><span class="material-symbols-outlined">space_dashboard</span></span><span class="text-[11px] font-semibold">Inicio</span>
+    </button>
+    <button class="tab-btn flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" data-tab="agenda" type="button">
+      <span class="tab-icono"><span class="material-symbols-outlined">calendar_month</span></span><span class="text-[11px] font-semibold">Agenda</span>
+    </button>
+    <button class="tab-btn flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" data-tab="caja" type="button">
+      <span class="tab-icono"><span class="material-symbols-outlined">point_of_sale</span></span><span class="text-[11px] font-semibold">Caja</span>
+    </button>
+    <button class="tab-btn flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" data-tab="clientes" type="button">
+      <span class="tab-icono"><span class="material-symbols-outlined">group</span></span><span class="text-[11px] font-semibold">Clientes</span>
+    </button>
+    <button class="tab-btn flex flex-col items-center justify-center gap-0.5 text-on-surface-variant" data-tab="gestion" type="button">
+      <span class="tab-icono"><span class="material-symbols-outlined">tune</span></span><span class="text-[11px] font-semibold">Más</span>
+    </button>
+  </div>
+</nav>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static_v 'frontend/js/panel.js' %}"></script>
+{% endblock %}

@@ -7,24 +7,26 @@ function switchAuthTab(mode) {
   const submitLabel = document.getElementById("submitBtnLabel");
   const nombreField = document.getElementById("nombreField");
   const phoneField = document.getElementById("phoneField");
+  const termsField = document.getElementById("termsField");
 
-  const activeClasses = "flex-1 py-2.5 rounded-lg font-label-lg text-label-lg text-on-primary bg-primary shadow-sm transition-all duration-200 text-center";
-  const inactiveClasses = "flex-1 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant bg-transparent transition-all duration-200 text-center hover:text-on-surface";
+  tabLogin.classList.toggle("activa", mode === "login");
+  tabRegister.classList.toggle("activa", mode !== "login");
+  document.getElementById("passInput").autocomplete = mode === "login" ? "current-password" : "new-password";
 
   if (mode === "login") {
-    tabLogin.className = activeClasses;
-    tabRegister.className = inactiveClasses;
-    submitLabel.textContent = "Ingresar y Agendar Cita";
+    submitLabel.textContent = "Ingresar y agendar mi cita";
     nombreField.classList.add("hidden");
     nombreField.classList.remove("flex");
     phoneField.classList.add("hidden");
     phoneField.classList.remove("flex");
+    termsField.classList.add("hidden");
+    termsField.classList.remove("flex");
   } else {
-    tabRegister.className = activeClasses;
-    tabLogin.className = inactiveClasses;
-    submitLabel.textContent = "Crear Cuenta Atelier";
+    submitLabel.textContent = "Crear mi cuenta";
     nombreField.classList.remove("hidden");
     nombreField.classList.add("flex");
+    termsField.classList.remove("hidden");
+    termsField.classList.add("flex");
     phoneField.classList.remove("hidden");
     phoneField.classList.add("flex");
   }
@@ -155,19 +157,29 @@ async function iniciarSesion(email, password) {
   if (!resp.ok) {
     throw new Error(data.detail || "Credenciales inválidas.");
   }
-  setTokens({ access: data.access, refresh: data.refresh });
+  setTokens({ access: data.access, refresh: data.refresh }, recordarme());
+}
+
+// "Recordarme en este dispositivo": si se desmarca, la sesión se borra al cerrar el navegador
+// (útil en un celular prestado o en la computadora del local).
+function recordarme() {
+  const casilla = document.getElementById("rememberInput");
+  return casilla ? casilla.checked : true;
 }
 
 async function crearCuenta(email, nombre, telefono, password) {
+  const aceptaTerminos = document.getElementById("termsInput").checked;
+  if (!aceptaTerminos) {
+    throw new Error("Para crear tu cuenta debes aceptar los términos y la política de privacidad.");
+  }
   const resp = await fetch(`${API_BASE}/auth/registro/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, nombre, telefono, password }),
+    body: JSON.stringify({ email, nombre, telefono, password, acepta_terminos: aceptaTerminos }),
   });
   const data = await resp.json();
   if (!resp.ok) {
-    const primerError = Object.values(data)[0];
-    throw new Error(Array.isArray(primerError) ? primerError[0] : "No se pudo crear la cuenta.");
+    throw new Error(mensajeDeError(data, "No se pudo crear la cuenta."));
   }
 }
 
@@ -188,7 +200,7 @@ document.getElementById("authForm").addEventListener("submit", async (event) => 
       await crearCuenta(email, nombre, telefono, password);
     }
     await iniciarSesion(email, password);
-    window.location.href = "/app/servicios/";
+    window.location.href = `${APP_BASE}/servicios/`;
   } catch (err) {
     mostrarError(err.message || "Ocurrió un error. Intenta de nuevo.");
   } finally {
@@ -210,8 +222,8 @@ async function handleGoogleCredential(response) {
     if (!resp.ok) {
       throw new Error(data.detail || "No se pudo iniciar sesión con Google.");
     }
-    setTokens({ access: data.access, refresh: data.refresh });
-    window.location.href = "/app/servicios/";
+    setTokens({ access: data.access, refresh: data.refresh }, recordarme());
+    window.location.href = `${APP_BASE}/servicios/`;
   } catch (err) {
     mostrarError(err.message || "No se pudo iniciar sesión con Google.");
   }
@@ -230,7 +242,7 @@ window.onGoogleLibraryLoad = function () {
     theme: "outline",
     size: "large",
     shape: "pill",
-    width: 328,
+    width: Math.max(220, Math.min(400, contenedor.offsetWidth)),
     text: "continue_with",
   });
 };

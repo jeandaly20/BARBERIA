@@ -6,6 +6,26 @@
       "runtimeExecutable": "venv/Scripts/python.exe",
       "runtimeArgs": ["manage.py", "runserver", "0.0.0.0:8010"],
       "port": 8010
+    },
+    {
+      "name": "barberia-api-correo-consola",
+      "runtimeExecutable": "venv/Scripts/python.exe",
+      "runtimeArgs": ["manage.py", "runserver", "0.0.0.0:8010"],
+      "port": 8010,
+      "env": { "EMAIL_BACKEND": "django.core.mail.backends.console.EmailBackend" }
+    },
+    {
+      "name": "tienda-barberia",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["C:/Users/USER/OneDrive/Escritorio/tienda-barberia/server.py"],
+      "port": 8020
+    },
+    {
+      "name": "el-arepazo",
+      "runtimeExecutable": "C:/Users/USER/OneDrive/Escritorio/el-arepazo/venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "flask", "--app", "C:/Users/USER/OneDrive/Escritorio/el-arepazo/wsgi.py", "run", "--port", "5050"],
+      "port": 5050,
+      "env": { "APP_PLAN": "pro", "HORARIO_ESTRICTO": "false" }
     }
   ]
 }

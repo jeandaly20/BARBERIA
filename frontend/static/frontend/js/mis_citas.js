@@ -1,5 +1,5 @@
 if (!getAccessToken()) {
-  window.location.href = "/app/login/";
+  window.location.href = `${APP_BASE}/login/`;
 }
 
 const ESTADO_LABEL = {
@@ -15,19 +15,26 @@ function money(n) {
   return `$${parseFloat(n).toFixed(2)}`;
 }
 
+function mostrarAviso(texto, esError) {
+  const el = document.getElementById("citas-aviso");
+  if (!el) return alert(texto);
+  el.textContent = texto;
+  el.className = `rounded-lg px-4 py-3 font-body-sm text-body-sm ${
+    esError ? "bg-error-container/40 text-error" : "bg-primary/10 text-primary"
+  }`;
+}
+
 async function cargarMisCitas() {
-  const resp = await fetch(`${API_BASE}/citas/mias/`, {
-    headers: { Authorization: `Bearer ${getAccessToken()}` },
-  });
+  const resp = await apiFetch(`${API_BASE}/citas/mias/`);
   if (resp.status === 401) {
-    window.location.href = "/app/login/";
+    window.location.href = `${APP_BASE}/login/`;
     return;
   }
   const citas = await resp.json();
   const container = document.getElementById("citas-list");
 
   if (citas.length === 0) {
-    container.innerHTML = `<p class="font-body-sm text-body-sm text-on-surface-variant text-center py-space-lg">Todavía no tenés citas agendadas.</p>`;
+    container.innerHTML = `<p class="font-body-sm text-body-sm text-on-surface-variant text-center py-space-lg">Todavía no tienes citas agendadas.</p>`;
     return;
   }
 
@@ -35,12 +42,18 @@ async function cargarMisCitas() {
     .map((c) => {
       const estado = ESTADO_LABEL[c.estado] || { texto: c.estado, color: "text-on-surface-variant" };
       const puedeCancelar = ["pendiente_pago", "confirmada"].includes(c.estado);
+      const deOtraBarberia = c.barberia !== BARBERIA.slug;
       return `
-        <div class="rounded-xl bg-surface-container p-space-md shadow-md space-y-2" data-id="${c.id}">
-          <div class="flex items-center justify-between">
-            <span class="font-label-lg text-label-lg text-on-surface font-semibold">${c.fecha} — ${c.hora_inicio.slice(0, 5)}</span>
+        <div class="rounded-xl bg-surface-container p-space-md shadow-md space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label-lg text-label-lg text-on-surface font-semibold">${escapeHtml(c.fecha)} — ${escapeHtml(c.hora_inicio.slice(0, 5))}</span>
             <span class="font-label-sm text-label-sm font-semibold ${estado.color}">${estado.texto}</span>
           </div>
+          <p class="font-body-sm text-body-sm text-on-surface">
+            ${escapeHtml(c.servicio_nombre)}${c.barbero_nombre ? ` · con <strong>${escapeHtml(c.barbero_nombre)}</strong>` : ""}
+            ${deOtraBarberia ? `<br><span class="text-on-surface-variant">${escapeHtml(c.barberia_nombre)}</span>` : ""}
+            ${(c.productos_detalle || []).length ? `<br><span class="text-on-surface-variant">🛍️ ${c.productos_detalle.map((p) => `${p.cantidad} × ${escapeHtml(p.nombre)}`).join(", ")}</span>` : ""}
+          </p>
           <div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
             <span>Total: <strong class="text-on-surface">${money(c.precio_total)}</strong></span>
             <span>Pagado online: <strong class="text-on-surface">${money(c.monto_a_pagar_online)}</strong></span>
@@ -52,11 +65,13 @@ async function cargarMisCitas() {
 
   container.querySelectorAll(".btn-cancelar").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      if (!confirm("¿Seguro que querés cancelar esta cita?")) return;
-      await fetch(`${API_BASE}/citas/${btn.dataset.id}/cancelar/`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${getAccessToken()}` },
-      });
+      if (!confirm("¿Seguro que quieres cancelar esta cita?")) return;
+      const r = await apiFetch(`${API_BASE}/citas/${btn.dataset.id}/cancelar/`, { method: "POST" });
+      if (!r.ok) {
+        mostrarAviso(mensajeDeError(await r.json(), "No se pudo cancelar la cita."), true);
+        return;
+      }
+      mostrarAviso("Tu cita fue cancelada.", false);
       cargarMisCitas();
     });
   });

@@ -2,20 +2,35 @@ let servicios = [];
 let extras = [];
 let servicioSeleccionado = null;
 let extrasSeleccionados = [];
+// Productos que el cliente agrega a su reserva: { id: cantidad }
+const PRODUCTOS = (BARBERIA && BARBERIA.productos) || [];
+let productosSeleccionados = {};
 
 function money(n) {
   return `$${n.toFixed(2)}`;
 }
 
 function calcularTotales() {
-  if (!servicioSeleccionado) return { subtotal: 0, tarifaReserva: 1, total: 0, deposito: 0, saldo: 0 };
+  if (!servicioSeleccionado) return { subtotal: 0, tarifaReserva: TARIFA_RESERVA, total: 0, deposito: 0, saldo: 0 };
   const subtotalExtras = extrasSeleccionados.reduce((sum, e) => sum + parseFloat(e.precio), 0);
   const subtotal = parseFloat(servicioSeleccionado.precio) + subtotalExtras;
-  const tarifaReserva = 1;
-  const total = subtotal + tarifaReserva;
+  const tarifaReserva = TARIFA_RESERVA;
+  const totalProductos = totalDeProductos();
+  const total = subtotal + tarifaReserva + totalProductos;
   const deposito = Math.round((total / 2) * 100) / 100;
   const saldo = Math.round((total - deposito) * 100) / 100;
-  return { subtotal, subtotalExtras, tarifaReserva, total, deposito, saldo };
+  return { subtotal, subtotalExtras, tarifaReserva, totalProductos, total, deposito, saldo };
+}
+
+function totalDeProductos() {
+  return Object.entries(productosSeleccionados).reduce((s, [id, n]) => {
+    const p = PRODUCTOS.find((x) => x.id === parseInt(id, 10));
+    return s + (p ? parseFloat(p.precio) * n : 0);
+  }, 0);
+}
+
+function unidadesDeProductos() {
+  return Object.values(productosSeleccionados).reduce((s, n) => s + n, 0);
 }
 
 function renderServiceCards() {
@@ -23,26 +38,26 @@ function renderServiceCards() {
   container.innerHTML = servicios
     .map((s) => {
       const activo = servicioSeleccionado && servicioSeleccionado.id === s.id;
+      const foto = s.imagen_url
+        ? `<img alt="" class="w-full h-full object-cover" loading="lazy" src="${escapeHtml(s.imagen_url)}"/>`
+        : '<span class="material-symbols-outlined text-primary text-[34px]">content_cut</span>';
       return `
-        <div class="service-card relative rounded-xl p-4 bg-surface-container border-2 ${activo ? "border-primary" : "border-transparent hover:border-surface-variant"} cursor-pointer transition-all duration-200 select-none shadow-lg" data-id="${s.id}">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <div class="radio-circle mt-0.5 w-5 h-5 rounded-full border-2 ${activo ? "border-primary" : "border-outline-variant"} flex items-center justify-center shrink-0">
-                <div class="w-2.5 h-2.5 rounded-full ${activo ? "bg-primary" : "bg-transparent"}"></div>
-              </div>
-              <div class="space-y-1">
-                <h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">${s.nombre}</h3>
-                <div class="flex items-center gap-3 pt-1 text-on-surface-variant font-label-sm text-[11px]">
-                  <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-primary">schedule</span>${s.duracion_minutos} min</span>
-                </div>
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <div class="font-price-xl text-[22px] ${activo ? "text-primary" : "text-on-surface"} font-bold">${s.precio_desde ? "desde " : ""}${money(parseFloat(s.precio))}</div>
-              <div class="text-[11px] font-label-sm text-on-surface-variant">+$1 reserva</div>
-            </div>
-          </div>
-        </div>`;
+        <button class="service-card w-full text-left rounded-2xl tarjeta p-3 flex items-center gap-3 lg:gap-4 transition-all duration-200 ${activo ? "servicio-activo" : "hover:border-white/20"}" data-id="${s.id}" type="button" aria-pressed="${activo}">
+          <span class="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-xl overflow-hidden bg-black/60 flex items-center justify-center shrink-0">${foto}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-white text-[16px] sm:text-[18px] font-bold leading-tight">${escapeHtml(s.nombre)}</span>
+            ${s.descripcion ? `<span class="block text-[13px] text-white/70 mt-0.5 line-clamp-2">${escapeHtml(s.descripcion)}</span>` : ""}
+            <span class="flex items-center gap-1.5 text-[13px] text-white/80 mt-1.5"><span class="material-symbols-outlined text-primary text-[18px]">schedule</span>${s.duracion_minutos} min</span>
+          </span>
+          <span class="text-right shrink-0">
+            ${s.precio_desde ? '<span class="block text-[11px] text-white/70 leading-none mb-0.5">desde</span>' : ""}
+            <span class="block text-[19px] sm:text-[22px] font-bold leading-none ${activo ? "oro" : "text-white"}">${money(parseFloat(s.precio))}</span>
+            <span class="block text-[11px] text-white/65 mt-1">+${money(TARIFA_RESERVA)} reserva</span>
+          </span>
+          <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full shrink-0 flex items-center justify-center ${activo ? "oro-fondo" : "border-2 border-white/30"}">
+            ${activo ? '<span class="material-symbols-outlined text-[18px]">check</span>' : ""}
+          </span>
+        </button>`;
     })
     .join("");
 
@@ -61,12 +76,12 @@ function renderAddons() {
   list.innerHTML = extras
     .map(
       (e) => `
-      <label class="addon-item flex items-center justify-between p-3 rounded-lg bg-surface-container cursor-pointer select-none border border-transparent hover:border-surface-variant transition-all">
+      <label class="addon-item flex items-center justify-between p-3 rounded-xl bg-black/40 cursor-pointer select-none border border-white/10 hover:border-white/25 transition-all">
         <div class="flex items-center gap-3">
           <input class="addon-checkbox w-4 h-4 rounded accent-primary-container bg-surface-variant shrink-0" type="checkbox" data-id="${e.id}"/>
           <div class="space-y-0.5">
-            <div class="font-label-md text-label-md text-on-surface font-medium">${e.nombre}</div>
-            <div class="font-body-sm text-[11px] text-on-surface-variant">+${e.duracion_minutos} min</div>
+            <div class="text-[14px] text-white font-medium">${escapeHtml(e.nombre)}</div>
+            <div class="text-[11px] text-white/60">+${e.duracion_minutos} min</div>
           </div>
         </div>
         <div class="font-label-lg text-label-lg text-primary font-bold">+${money(parseFloat(e.precio))}</div>
@@ -81,10 +96,10 @@ function renderAddons() {
       const parentLabel = e.target.closest(".addon-item");
       if (e.target.checked) {
         extrasSeleccionados.push(extra);
-        parentLabel.classList.add("bg-surface-container-high");
+        parentLabel.classList.add("border-primary-container/60");
       } else {
         extrasSeleccionados = extrasSeleccionados.filter((x) => x.id !== id);
-        parentLabel.classList.remove("bg-surface-container-high");
+        parentLabel.classList.remove("border-primary-container/60");
       }
       actualizarResumen();
     });
@@ -108,13 +123,21 @@ function actualizarResumen() {
     addonsRow.classList.add("hidden");
   }
 
+  const filaProductos = document.getElementById("detail-products-row");
+  const unidades = unidadesDeProductos();
+  filaProductos.classList.toggle("hidden", !unidades);
+  document.getElementById("detail-products-label").textContent = `Productos (${unidades})`;
+  document.getElementById("detail-products-price").textContent = money(t.totalProductos || 0);
+
   document.getElementById("detail-total-price").textContent = money(t.total);
   document.getElementById("detail-online-deposit").textContent = money(t.deposito);
   document.getElementById("detail-in-person").textContent = money(t.saldo);
 
-  const nombreCorto = servicioSeleccionado ? servicioSeleccionado.nombre : "Elegí un servicio";
-  document.getElementById("dock-service-name").textContent =
-    extrasSeleccionados.length > 0 ? `${nombreCorto} + ${extrasSeleccionados.length} extra` : nombreCorto;
+  const nombreCorto = servicioSeleccionado ? servicioSeleccionado.nombre : "Elige un servicio";
+  const partes = [nombreCorto];
+  if (extrasSeleccionados.length) partes.push(`${extrasSeleccionados.length} extra`);
+  if (unidades) partes.push(`${unidades} producto${unidades > 1 ? "s" : ""}`);
+  document.getElementById("dock-service-name").textContent = partes.join(" + ");
   document.getElementById("dock-total-cost").textContent = money(t.total);
   document.getElementById("dock-balance").textContent = money(t.saldo);
   document.getElementById("dock-deposit-amount").textContent = money(t.deposito);
@@ -122,8 +145,8 @@ function actualizarResumen() {
 
 async function cargarCatalogo() {
   const [respServicios, respExtras] = await Promise.all([
-    fetch(`${API_BASE}/servicios/`),
-    fetch(`${API_BASE}/extras/`),
+    fetch(`${API_BARBERIA}/servicios/`),
+    fetch(`${API_BARBERIA}/extras/`),
   ]);
   servicios = await respServicios.json();
   extras = await respExtras.json();
@@ -145,17 +168,92 @@ document.getElementById("addons-toggle").addEventListener("click", () => {
 document.getElementById("btn-continue-booking").addEventListener("click", () => {
   if (!servicioSeleccionado) return;
   if (!getAccessToken()) {
-    window.location.href = "/app/login/";
+    window.location.href = `${APP_BASE}/login/`;
     return;
   }
   sessionStorage.setItem(
     "reserva_seleccion",
     JSON.stringify({
+      barberia: BARBERIA.slug,
       servicio_id: servicioSeleccionado.id,
       extra_ids: extrasSeleccionados.map((e) => e.id),
+      productos: Object.entries(productosSeleccionados).map(([id, cantidad]) => ({ producto: parseInt(id, 10), cantidad })),
     })
   );
-  window.location.href = "/app/agenda/";
+  window.location.href = `${APP_BASE}/agenda/`;
 });
 
 cargarCatalogo();
+
+// Productos: el cliente puede agregarlos a su reserva (se suman al pago).
+function renderProductos() {
+  const seccion = document.getElementById("productos-local");
+  if (!PRODUCTOS.length) return;
+  document.getElementById("productos-lista").innerHTML = PRODUCTOS.map((p) => {
+    const n = productosSeleccionados[p.id] || 0;
+    return `
+    <div class="snap-start shrink-0 w-40 rounded-xl vidrio overflow-hidden flex flex-col ${n ? "ring-2 ring-primary-container" : ""}">
+      <div class="h-28 bg-surface-container-high flex items-center justify-center relative">
+        ${p.imagen_url
+          ? `<img alt="" class="w-full h-full object-cover" loading="lazy" src="${escapeHtml(p.imagen_url)}"/>`
+          : '<span class="material-symbols-outlined text-primary text-[36px]">inventory_2</span>'}
+        ${n ? `<span class="absolute top-1.5 right-1.5 chip-n w-6 h-6 rounded-full bg-primary-container text-on-primary-container text-[12px] font-bold flex items-center justify-center">${n}</span>` : ""}
+      </div>
+      <div class="p-2.5 flex-1 flex flex-col">
+        <p class="text-[13px] text-on-surface font-semibold leading-tight line-clamp-2">${escapeHtml(p.nombre)}</p>
+        ${p.descripcion ? `<p class="text-[11px] text-on-surface-variant line-clamp-1">${escapeHtml(p.descripcion)}</p>` : ""}
+        <p class="text-primary font-bold mt-1">${money(parseFloat(p.precio))}</p>
+        <div class="mt-auto pt-2">
+          ${n
+            ? `<div class="flex items-center justify-between rounded-lg bg-surface-container-high">
+                <button class="w-9 h-8 flex items-center justify-center text-on-surface" data-quitar-prod="${p.id}" aria-label="Quitar uno" type="button"><span class="material-symbols-outlined text-[18px]">remove</span></button>
+                <span class="text-on-surface font-semibold text-sm">${n}</span>
+                <button class="w-9 h-8 flex items-center justify-center text-on-surface ${n >= p.maximo ? "opacity-30" : ""}" data-agregar-prod="${p.id}" aria-label="Agregar uno" type="button" ${n >= p.maximo ? "disabled" : ""}><span class="material-symbols-outlined text-[18px]">add</span></button>
+              </div>`
+            : `<button class="w-full h-8 rounded-lg bg-primary-container/15 text-primary text-[12px] font-bold flex items-center justify-center gap-1" data-agregar-prod="${p.id}" type="button"><span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>Agregar</button>`}
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  seccion.classList.remove("hidden");
+  seccion.querySelectorAll("[data-agregar-prod]").forEach((b) => b.addEventListener("click", () => {
+    const p = PRODUCTOS.find((x) => x.id === parseInt(b.dataset.agregarProd, 10));
+    const n = productosSeleccionados[p.id] || 0;
+    if (n >= p.maximo) return;
+    productosSeleccionados[p.id] = n + 1;
+    renderProductos();
+    actualizarResumen();
+  }));
+  seccion.querySelectorAll("[data-quitar-prod]").forEach((b) => b.addEventListener("click", () => {
+    const id = parseInt(b.dataset.quitarProd, 10);
+    productosSeleccionados[id] = (productosSeleccionados[id] || 0) - 1;
+    if (productosSeleccionados[id] <= 0) delete productosSeleccionados[id];
+    renderProductos();
+    actualizarResumen();
+  }));
+}
+
+// Galería de trabajos de la casa y redes sociales del local.
+(function mostrarGaleriaYRedes() {
+  const galeria = (BARBERIA && BARBERIA.galeria) || [];
+  if (galeria.length) {
+    const visibles = galeria.slice(0, 6);
+    document.getElementById("galeria-lista").innerHTML = miniaturasTrabajos(visibles, "data-foto");
+    document.querySelectorAll("#galeria-lista [data-foto]").forEach((b) =>
+      b.addEventListener("click", () => abrirVisor(galeria, parseInt(b.dataset.foto, 10))));
+    if (galeria.length > visibles.length) {
+      const mas = document.getElementById("galeria-mas");
+      mas.classList.remove("hidden");
+      mas.onclick = () => abrirVisor(galeria, 0);
+    }
+    document.getElementById("galeria-local").classList.remove("hidden");
+  }
+  const redes = enlacesRedes(BARBERIA, BARBERIA && BARBERIA.telefono);
+  if (redes) {
+    const cont = document.getElementById("redes-local");
+    cont.innerHTML = redes;
+    cont.classList.remove("hidden");
+  }
+})();
+
+renderProductos();

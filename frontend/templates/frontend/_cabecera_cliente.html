@@ -1,0 +1,34 @@
+{% load static %}
+{# Cabecera de la app del cliente: logo y nombre de la barbería, título de la página, horario de hoy, dirección y perfil. #}
+<header class="fixed top-0 inset-x-0 z-50 bg-black/75 backdrop-blur-xl border-b border-white/5 pt-safe">
+  <div class="h-16 lg:h-20 px-margin max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <div class="flex items-center gap-4 min-w-0">
+      <a class="flex items-center gap-3 min-w-0" href="{% url 'frontend:servicios' barberia.slug %}">
+        <img alt="" class="w-10 h-10 lg:w-12 lg:h-12 rounded-full object-cover bg-black ring-2 ring-primary-container/60 shrink-0" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'frontend/img/logo.svg' %}{% endif %}"/>
+        <div class="min-w-0 border-l border-white/15 pl-3">
+          <p class="marca text-white text-[17px] lg:text-[22px] leading-none font-bold uppercase truncate">{{ barberia.nombre }}</p>
+          <p class="text-[10px] tracking-[0.25em] uppercase text-white/70 mt-1 truncate">{{ barberia.eslogan|default:"Barbería premium" }}</p>
+        </div>
+      </a>
+      {% if titulo %}
+      <span class="hidden md:block w-px h-10 bg-white/15"></span>
+      <p class="hidden md:flex items-center gap-2.5 text-white text-[22px] font-semibold whitespace-nowrap"><span class="material-symbols-outlined text-primary text-[28px]">{{ icono|default:"event" }}</span>{{ titulo }}</p>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="hidden lg:flex items-center rounded-full tarjeta px-5 py-2 gap-2.5 text-[13px]">
+        <span class="w-2.5 h-2.5 rounded-full {% if horario_hoy %}bg-emerald-400{% else %}bg-error{% endif %}"></span>
+        <div class="leading-tight">
+          <p class="text-white font-semibold">{% if horario_hoy %}Abierto hoy{% else %}Hoy cerrado{% endif %}</p>
+          {% if horario_hoy %}<p class="text-white/70">{{ horario_hoy.apertura|time:"g:i A" }} – {{ horario_hoy.cierre|time:"g:i A" }}</p>{% endif %}
+        </div>
+      </div>
+      {% if barberia.direccion %}
+      <p class="hidden xl:flex items-center gap-2 rounded-full tarjeta px-5 py-3 text-[13px] text-white/85 max-w-[240px] truncate"><span class="material-symbols-outlined text-primary text-[20px]">location_on</span>{{ barberia.direccion }}</p>
+      {% endif %}
+      <a aria-label="Mi perfil" class="w-10 h-10 lg:w-12 lg:h-12 rounded-full oro-fondo flex items-center justify-center shrink-0 brillo-boton" href="{% url 'frontend:perfil' barberia.slug %}">
+        <span class="material-symbols-outlined text-[22px]">person</span>
+      </a>
+    </div>
+  </div>
+</header>
