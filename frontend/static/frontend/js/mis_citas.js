@@ -78,3 +78,40 @@ async function cargarMisCitas() {
 }
 
 cargarMisCitas();
+
+// Pedidos de la tienda (apartados para retirar en el local).
+const ESTILO_PEDIDO = {
+  pendiente: "bg-primary-container/20 text-primary",
+  entregado: "bg-emerald-500/15 text-emerald-300",
+  cancelado: "bg-error-container/40 text-error",
+};
+
+async function cargarMisPedidos() {
+  const resp = await apiFetch(`${API_BASE}/pedidos/`);
+  if (!resp.ok) return;
+  const pedidos = await resp.json();
+  const seccion = document.getElementById("pedidos-section");
+  if (!pedidos.length) return;
+  document.getElementById("pedidos-list").innerHTML = pedidos.map((p) => {
+    const f = new Date(p.creado_en);
+    return `<div class="rounded-2xl tarjeta p-4 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-white font-semibold">Pedido #${p.id} · <span class="text-white/60 text-[13px] font-normal">${f.toLocaleDateString("es-EC")}</span></p>
+        <span class="text-[12px] font-bold px-2.5 py-1 rounded-full ${ESTILO_PEDIDO[p.estado] || ""}">${escapeHtml(p.estado_texto)}</span>
+      </div>
+      <p class="text-[14px] text-white/80">${p.items.map((i) => `${i.cantidad} × ${escapeHtml(i.nombre)}`).join(", ")}</p>
+      <div class="flex items-center justify-between">
+        <p class="text-white">Total <strong class="oro text-[18px]">$${parseFloat(p.total).toFixed(2)}</strong>${p.estado === "pendiente" ? ' <span class="text-[12px] text-white/60">· pagas al retirar</span>' : ""}</p>
+        ${p.estado === "pendiente" ? `<button class="text-[13px] text-error underline" data-cancelar-pedido="${p.id}" type="button">Cancelar</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  seccion.classList.remove("hidden");
+  document.querySelectorAll("[data-cancelar-pedido]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("¿Cancelar este pedido? Los productos vuelven a la tienda.")) return;
+    const r = await apiFetch(`${API_BASE}/pedidos/${b.dataset.cancelarPedido}/cancelar/`, { method: "POST" });
+    if (r.ok) cargarMisPedidos();
+  }));
+}
+
+if (getAccessToken()) cargarMisPedidos();

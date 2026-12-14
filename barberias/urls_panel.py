@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from ventas import api as ventas_api
+from ventas.pedidos import PedidoPanelViewSet
 from . import panel
 
 router = DefaultRouter()
@@ -11,6 +12,7 @@ router.register("barberos", panel.BarberoPanelViewSet, basename="panel-barbero")
 router.register("bloqueos", panel.BloqueoViewSet, basename="panel-bloqueo")
 router.register("productos", ventas_api.ProductoViewSet, basename="panel-producto")
 router.register("trabajos", panel.TrabajoViewSet, basename="panel-trabajo")
+router.register("pedidos", PedidoPanelViewSet, basename="panel-pedido")
 router.register("ventas", ventas_api.VentaViewSet, basename="panel-venta")
 
 urlpatterns = [

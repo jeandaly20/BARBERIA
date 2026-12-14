@@ -138,6 +138,10 @@ class MisCitasView(BarberiaPageMixin, TemplateView):
     template_name = "frontend/mis_citas.html"
 
 
+class TiendaView(BarberiaPageMixin, TemplateView):
+    template_name = "frontend/tienda.html"
+
+
 class PerfilView(BarberiaPageMixin, TemplateView):
     template_name = "frontend/perfil.html"
 

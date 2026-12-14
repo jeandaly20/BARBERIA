@@ -260,3 +260,54 @@ function miniaturasTrabajos(fotos, atributo) {
       ${f.descripcion ? `<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5 text-[10px] text-white text-left truncate">${escapeHtml(f.descripcion)}</span>` : ""}
     </button>`).join("");
 }
+
+// ---------------------------------------------------------------- carrito de la tienda
+// Un solo carrito por barbería, guardado en el teléfono. Lo usan la Tienda y "Llévate también"
+// en Servicios: lo que el cliente agrega en un lado aparece en el otro.
+const CLAVE_CARRITO = BARBERIA ? `carrito_${BARBERIA.slug}` : null;
+
+function carritoLeer() {
+  if (!CLAVE_CARRITO) return {};
+  try {
+    const datos = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || "{}");
+    // Solo productos que siguen a la venta, y nunca más de lo que hay.
+    const limpio = {};
+    Object.entries(datos).forEach(([id, n]) => {
+      const p = (BARBERIA.productos || []).find((x) => x.id === parseInt(id, 10));
+      const cantidad = Math.min(parseInt(n, 10) || 0, p ? p.maximo : 0);
+      if (p && cantidad > 0) limpio[id] = cantidad;
+    });
+    return limpio;
+  } catch (e) {
+    return {};
+  }
+}
+
+function carritoGuardar(carrito) {
+  if (!CLAVE_CARRITO) return;
+  try {
+    localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
+  } catch (e) { /* sin espacio o modo privado: el carrito vive solo en esta página */ }
+  pintarInsigniaCarrito();
+}
+
+function carritoUnidades(carrito = carritoLeer()) {
+  return Object.values(carrito).reduce((s, n) => s + n, 0);
+}
+
+function carritoTotal(carrito = carritoLeer()) {
+  return Object.entries(carrito).reduce((s, [id, n]) => {
+    const p = (BARBERIA.productos || []).find((x) => x.id === parseInt(id, 10));
+    return s + (p ? parseFloat(p.precio) * n : 0);
+  }, 0);
+}
+
+function pintarInsigniaCarrito() {
+  const insignia = document.getElementById("insignia-carrito");
+  if (!insignia) return;
+  const n = carritoUnidades();
+  insignia.textContent = n;
+  insignia.classList.toggle("hidden", !n);
+}
+
+document.addEventListener("DOMContentLoaded", pintarInsigniaCarrito);

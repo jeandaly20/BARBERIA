@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Producto, Venta, VentaItem
+from .models import Pedido, PedidoItem, Producto, Venta, VentaItem
 
 
 @admin.register(Producto)
@@ -34,3 +34,18 @@ class VentaAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+class PedidoItemInline(admin.TabularInline):
+    model = PedidoItem
+    extra = 0
+    can_delete = False
+    readonly_fields = ["producto", "cantidad", "precio_unitario", "costo_unitario"]
+
+
+@admin.register(Pedido)
+class PedidoAdmin(admin.ModelAdmin):
+    list_display = ["id", "barberia", "cliente", "estado", "total", "creado_en"]
+    list_filter = ["barberia", "estado"]
+    inlines = [PedidoItemInline]
+    readonly_fields = ["barberia", "cliente", "total", "venta", "creado_en", "cerrado_en"]

@@ -151,6 +151,7 @@ document.getElementById("btn-paypal").addEventListener("click", async () => {
     }
     sessionStorage.removeItem("reserva_seleccion");
     sessionStorage.removeItem("reserva_fecha_hora");
+    if ((seleccion.productos || []).length) carritoGuardar({});
 
     if (data.link_pago) {
       window.location.href = data.link_pago;

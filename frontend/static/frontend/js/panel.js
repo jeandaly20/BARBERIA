@@ -792,6 +792,7 @@ const ACCIONES = {
   "barberia.fondo_login_cambiado": "Cambió el fondo del login", "barberia.fondo_login_quitado": "Quitó el fondo del login",
   "producto.creado": "Agregó un producto", "producto.editado": "Editó un producto", "producto.desactivado": "Ocultó un producto",
   "venta.registrada": "Registró una venta", "venta.anulada": "Anuló una venta", "usuario.datos_editados": "Editó sus datos",
+  "pedido.creado": "Nuevo pedido de la tienda", "pedido.entregado": "Entregó un pedido de la tienda", "pedido.cancelado": "Canceló un pedido de la tienda",
   "trabajo.subido": "Subió una foto de trabajo", "trabajo.borrado": "Borró una foto de trabajo", "barbero.foto_cambiada": "Cambió foto de perfil",
 };
 
@@ -1015,6 +1016,17 @@ async function renderInicio() {
       </div>
     </div>`;
 
+  api(`${P}/pedidos/?estado=pendiente`).then((pedidos) => {
+    if (!pedidos.length || !document.getElementById("tab-inicio").contains(cont.firstElementChild)) return;
+    const aviso = document.createElement("button");
+    aviso.type = "button";
+    aviso.className = "panel-card w-full flex items-center gap-3 text-left border !border-primary-container/50";
+    aviso.innerHTML = `<span class="w-10 h-10 rounded-xl brillo-marca flex items-center justify-center shrink-0"><span class="material-symbols-outlined">shopping_bag</span></span>
+      <span class="flex-1"><span class="block text-on-surface font-semibold">${pedidos.length} pedido${pedidos.length > 1 ? "s" : ""} de la tienda por retirar</span><span class="block text-[12px] text-on-surface-variant">Tócalo para verlos en Caja</span></span>
+      <span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>`;
+    aviso.onclick = () => irATab("caja");
+    cont.firstElementChild.after(aviso);
+  }).catch(() => {});
   cont.querySelectorAll("[data-periodo]").forEach((b) => b.addEventListener("click", () => {
     estado.periodo = b.dataset.periodo;
     renderInicio().catch((err) => aviso(err.message, true));
@@ -1051,6 +1063,7 @@ async function renderCaja() {
     <div class="flex gap-2" role="tablist">
       ${[["productos", "Productos"], ["servicios", "Servicios"], ["otro", "Otro cobro"]].map(([id, t]) => `<button class="chip-opcion" data-pestana="${id}" aria-pressed="${estado.pestanaCaja === id}" role="tab">${t}</button>`).join("")}
     </div>
+    <div class="space-y-2" id="caja-pedidos"></div>
     <div id="caja-catalogo"></div>
     <div class="panel-card space-y-3" id="caja-carrito"></div>
     <div class="space-y-2" id="caja-ventas"></div>
@@ -1070,6 +1083,7 @@ async function renderCaja() {
   pintarCatalogoCaja();
   pintarCarrito();
   cargarVentasDelDia();
+  cargarPedidosTienda();
 }
 
 function pintarCatalogoCaja() {
@@ -1277,6 +1291,53 @@ async function cargarVentasDelDia() {
     try {
       await api(`${P}/ventas/${b.dataset.anular}/anular/`, { method: "POST", body: JSON.stringify({ motivo }) });
       aviso("Venta anulada. El stock se devolvió.");
+      renderCaja();
+    } catch (err) { aviso(err.message, true); }
+  }));
+}
+
+// Pedidos de la tienda que los clientes apartaron desde la app (pagan al retirar).
+async function cargarPedidosTienda() {
+  const cont = $("caja-pedidos");
+  if (!cont) return;
+  const pedidos = await api(`${P}/pedidos/?estado=pendiente`).catch(() => []);
+  if (!pedidos.length) { cont.innerHTML = ""; return; }
+  cont.innerHTML = `
+    <p class="panel-label !mb-0 flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-primary">shopping_bag</span>Pedidos por retirar (${pedidos.length})</p>
+    ${pedidos.map((p) => `
+      <div class="panel-card !p-3 space-y-2 border !border-primary-container/40">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-on-surface font-semibold">#${p.id} · ${escapeHtml(p.cliente_nombre)}</p>
+            <p class="text-[13px] text-on-surface-variant">${p.items.map((i) => `${i.cantidad}× ${escapeHtml(i.nombre)}`).join(", ")}</p>
+            ${p.notas ? `<p class="text-[12px] text-secondary">Nota: ${escapeHtml(p.notas)}</p>` : ""}
+            ${p.cliente_telefono ? `<a class="text-[12px] text-primary underline" href="https://wa.me/${telefonoWhatsapp(p.cliente_telefono)}" rel="noopener" target="_blank">WhatsApp</a>` : ""}
+          </div>
+          <p class="text-on-surface font-bold shrink-0">${money(p.total)}</p>
+        </div>
+        <div class="flex gap-2 items-center">
+          <select class="panel-input !h-9 !w-auto text-sm" data-metodo-pedido="${p.id}" aria-label="Forma de pago">
+            ${METODOS_CAJA.map((m) => `<option value="${m}">${METODOS[m][0]}</option>`).join("")}
+          </select>
+          <button class="btn btn-primario !h-9 flex-1" data-entregar="${p.id}" type="button"><span class="material-symbols-outlined text-[18px]">check</span>Entregado</button>
+          <button class="btn btn-peligro !h-9" data-cancelar-pedido="${p.id}" type="button" aria-label="Cancelar pedido"><span class="material-symbols-outlined text-[18px]">close</span></button>
+        </div>
+      </div>`).join("")}`;
+  cont.querySelectorAll("[data-entregar]").forEach((b) => b.addEventListener("click", async () => {
+    const id = b.dataset.entregar;
+    const metodo = cont.querySelector(`[data-metodo-pedido="${id}"]`).value;
+    b.disabled = true;
+    try {
+      await api(`${P}/pedidos/${id}/entregar/`, { method: "POST", body: JSON.stringify({ metodo_pago: metodo }) });
+      aviso("Pedido entregado y venta registrada.");
+      renderCaja();
+    } catch (err) { aviso(err.message, true); b.disabled = false; }
+  }));
+  cont.querySelectorAll("[data-cancelar-pedido]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("¿Cancelar este pedido? Los productos vuelven al stock.")) return;
+    try {
+      await api(`${P}/pedidos/${b.dataset.cancelarPedido}/cancelar/`, { method: "POST" });
+      aviso("Pedido cancelado. El stock se devolvió.");
       renderCaja();
     } catch (err) { aviso(err.message, true); }
   }));

@@ -1,0 +1,59 @@
+{% extends "frontend/base.html" %}
+{% load static estaticos %}
+{% block title %}Tienda — {{ barberia.nombre }}{% endblock %}
+
+{% block header %}
+{% include "frontend/_cabecera_cliente.html" with titulo="Tienda" icono="storefront" %}
+{% endblock %}
+
+{% block main_extra_classes %} pt-16 lg:pt-20 pb-24{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-6xl mx-auto px-margin pt-5 pb-44 space-y-5 aparecer">
+  <!-- Encabezado -->
+  <section class="relative rounded-2xl overflow-hidden borde-oro bg-black h-36 lg:h-44">
+    <img alt="" class="absolute right-0 top-0 h-full w-1/2 object-cover opacity-80" src="{% static 'frontend/img/banner-poste.webp' %}"/>
+    <div class="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent"></div>
+    <div class="relative h-full flex flex-col justify-center px-5">
+      <p class="text-[12px] tracking-[0.25em] uppercase text-primary font-bold">Productos de la casa</p>
+      <h1 class="marca text-white text-[26px] lg:text-[34px] leading-tight font-bold">Tienda {{ barberia.nombre }}</h1>
+      <p class="text-[13px] text-white/75 max-w-sm">Apártalos aquí y retíralos en el local. <strong class="text-white">Pagas al retirar.</strong></p>
+    </div>
+  </section>
+
+  <div class="hidden rounded-2xl tarjeta p-6 text-center" id="tienda-vacia">
+    <span class="material-symbols-outlined text-primary text-[40px]">inventory_2</span>
+    <p class="text-white font-semibold mt-1">Por ahora no hay productos a la venta.</p>
+    <p class="text-[13px] text-white/65">Vuelve pronto.</p>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3" id="tienda-productos"></div>
+</div>
+
+<!-- Barra del carrito -->
+<div class="hidden fixed bottom-[76px] inset-x-0 z-40 px-margin pb-2" id="barra-carrito">
+  <div class="max-w-6xl mx-auto rounded-2xl oro-fondo brillo-boton p-2.5 pl-4 flex items-center gap-3">
+    <span class="material-symbols-outlined text-[26px]">shopping_cart</span>
+    <div class="min-w-0 flex-1">
+      <p class="text-[11px] uppercase tracking-wider font-bold opacity-80">Tu carrito</p>
+      <p class="font-bold truncate" id="resumen-carrito">0 productos</p>
+    </div>
+    <button class="h-12 px-5 rounded-xl bg-white/35 hover:bg-white/45 border border-black/10 font-bold flex items-center gap-2 shrink-0" id="abrir-carrito" type="button">
+      Ver carrito<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+    </button>
+  </div>
+</div>
+
+<!-- Carrito (hoja que sube desde abajo) -->
+<div class="hidden fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-end lg:items-center justify-center" id="hoja-carrito" role="dialog" aria-modal="true" aria-labelledby="titulo-carrito">
+  <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-[#0e0e10] border border-white/10 p-5 space-y-4" id="contenido-carrito"></div>
+</div>
+{% endblock %}
+
+{% block bottom_nav %}
+{% include "frontend/_bottom_nav.html" with active_tab="tienda" %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static_v 'frontend/js/tienda.js' %}"></script>
+{% endblock %}

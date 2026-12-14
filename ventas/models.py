@@ -127,3 +127,48 @@ class ProductoReservado(models.Model):
 
     def __str__(self):
         return f"{self.cantidad} × {self.producto.nombre}"
+
+
+class Pedido(models.Model):
+    """Pedido de la tienda: el cliente aparta productos desde la app y los paga al retirarlos en
+    el local. El stock se aparta al hacer el pedido; si se cancela, vuelve. Al entregarlo, el
+    equipo registra el cobro y se convierte en una Venta."""
+
+    ESTADO_PENDIENTE = "pendiente"
+    ESTADO_ENTREGADO = "entregado"
+    ESTADO_CANCELADO = "cancelado"
+    ESTADOS = [
+        (ESTADO_PENDIENTE, "Por retirar"),
+        (ESTADO_ENTREGADO, "Entregado"),
+        (ESTADO_CANCELADO, "Cancelado"),
+    ]
+    MAX_PENDIENTES_POR_CLIENTE = 3
+
+    barberia = models.ForeignKey("barberias.Barberia", on_delete=models.PROTECT, related_name="pedidos")
+    cliente = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pedidos")
+    estado = models.CharField(max_length=20, choices=ESTADOS, default=ESTADO_PENDIENTE, db_index=True)
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    notas = models.CharField(max_length=200, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    cerrado_en = models.DateTimeField(null=True, blank=True)
+    cancelado_por_cliente = models.BooleanField(default=False)
+    venta = models.OneToOneField(Venta, on_delete=models.SET_NULL, null=True, blank=True, related_name="pedido")
+
+    class Meta:
+        ordering = ["-creado_en"]
+        indexes = [models.Index(fields=["barberia", "estado"])]
+
+    def __str__(self):
+        return f"Pedido {self.pk} · {self.barberia} · ${self.total}"
+
+
+class PedidoItem(models.Model):
+    pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name="items")
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="+")
+    cantidad = models.PositiveIntegerField()
+    precio_unitario = models.DecimalField(max_digits=8, decimal_places=2)
+    costo_unitario = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("0.00"))
+
+    @property
+    def subtotal(self):
+        return self.precio_unitario * self.cantidad

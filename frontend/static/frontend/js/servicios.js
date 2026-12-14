@@ -4,7 +4,8 @@ let servicioSeleccionado = null;
 let extrasSeleccionados = [];
 // Productos que el cliente agrega a su reserva: { id: cantidad }
 const PRODUCTOS = (BARBERIA && BARBERIA.productos) || [];
-let productosSeleccionados = {};
+// Es el mismo carrito de la Tienda: lo que el cliente agregó allá aparece aquí, y al revés.
+let productosSeleccionados = carritoLeer();
 
 function money(n) {
   return `$${n.toFixed(2)}`;
@@ -216,6 +217,7 @@ function renderProductos() {
     const n = productosSeleccionados[p.id] || 0;
     if (n >= p.maximo) return;
     productosSeleccionados[p.id] = n + 1;
+    carritoGuardar(productosSeleccionados);
     renderProductos();
     actualizarResumen();
   }));
@@ -223,6 +225,7 @@ function renderProductos() {
     const id = parseInt(b.dataset.quitarProd, 10);
     productosSeleccionados[id] = (productosSeleccionados[id] || 0) - 1;
     if (productosSeleccionados[id] <= 0) delete productosSeleccionados[id];
+    carritoGuardar(productosSeleccionados);
     renderProductos();
     actualizarResumen();
   }));
