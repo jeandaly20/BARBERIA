@@ -7,14 +7,13 @@
 
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=Syne:wght@100..900&amp;family=Cinzel:wght@600;700;800&amp;family=Great+Vibes&amp;display=swap" rel="stylesheet"/>
+  <!-- Íconos: una sola fuente con lo justo (antes se cargaba dos veces y con todas sus variantes). -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;display=block" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&amp;family=Syne:wght@600;700;800&amp;family=Cinzel:wght@600;700;800&amp;family=Great+Vibes&amp;display=swap" rel="stylesheet"/>
 
+  <!-- Estilos ya compilados (antes el celular los armaba en cada página con el CDN de Tailwind). -->
+  <link rel="stylesheet" href="{% static_v 'frontend/css/tailwind.css' %}"/>
   <link rel="stylesheet" href="{% static_v 'frontend/css/base.css' %}"/>
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="{% static_v 'frontend/js/tailwind-config.js' %}"></script>
 
   {% if tema_css %}<style>{{ tema_css }}</style>{% endif %}
   {% block extra_head %}{% endblock %}

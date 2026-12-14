@@ -144,12 +144,7 @@ function actualizarResumen() {
 }
 
 async function cargarCatalogo() {
-  const [respServicios, respExtras] = await Promise.all([
-    fetch(`${API_BARBERIA}/servicios/`),
-    fetch(`${API_BARBERIA}/extras/`),
-  ]);
-  servicios = await respServicios.json();
-  extras = await respExtras.json();
+  ({ servicios, extras } = await catalogoBarberia());
 
   document.getElementById("services-loading").remove();
   servicioSeleccionado = servicios[0] || null;

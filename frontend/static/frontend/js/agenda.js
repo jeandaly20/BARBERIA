@@ -387,7 +387,7 @@ document.getElementById("book-btn").addEventListener("click", () => {
 });
 
 async function prepararServicio() {
-  const servicios = await fetch(`${API_BARBERIA}/servicios/`).then((r) => r.json()).catch(() => []);
+  const { servicios } = await catalogoBarberia();
   if (!seleccion || !servicios.some((s) => s.id === seleccion.servicio_id)) {
     if (!servicios.length) return false;
     seleccion = { barberia: BARBERIA.slug, servicio_id: servicios[0].id, extra_ids: [], productos: [] };

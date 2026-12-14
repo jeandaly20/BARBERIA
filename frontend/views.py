@@ -12,6 +12,7 @@ from django.views.generic import TemplateView
 
 from django.utils.safestring import mark_safe
 
+from barberias import cache_publica
 from barberias.marca import TEMAS, css_tema, url_imagen
 from barberias.models import Barberia
 from barberias.serializers import BarberiaPublicaSerializer
@@ -28,21 +29,44 @@ class BarberiaPageMixin:
         # colores, horarios, diseño) y no una copia vieja.
         return super().dispatch(*args, **kwargs)
 
+    def _cargar(self):
+        """La barbería y sus datos públicos, desde la caché corta (ver barberias/cache_publica.py)."""
+        if not hasattr(self, "_paquete"):
+            slug = self.kwargs["slug"]
+
+            def construir():
+                from citas.serializers import ExtraSerializer, ServicioSerializer
+
+                barberia = (
+                    Barberia.objects.prefetch_related(
+                        "horarios", "barberos__servicios", "barberos__horarios", "barberos__trabajos"
+                    )
+                    .filter(slug=slug, activa=True)
+                    .first()
+                )
+                if barberia is None:
+                    return None
+                datos = dict(BarberiaPublicaSerializer(barberia).data)
+                datos["app_base"] = f"/b/{barberia.slug}"
+                # Servicios y extras van dentro de la página: así no hay que pedirlos aparte
+                # después de cargar (cada pedido extra al servidor suma tiempo).
+                datos["servicios"] = ServicioSerializer(barberia.servicios.filter(activo=True).order_by("id"), many=True).data
+                datos["extras"] = ExtraSerializer(barberia.extras.filter(activo=True).order_by("id"), many=True).data
+                return {"barberia": barberia, "datos": datos}
+
+            self._paquete = cache_publica.obtener(slug, construir)
+            if self._paquete is None:
+                raise Http404("Barbería no encontrada.")
+        return self._paquete
+
     def get_barberia(self):
-        if not hasattr(self, "_barberia"):
-            self._barberia = get_object_or_404(
-                Barberia.objects.prefetch_related(
-                    "horarios", "barberos__servicios", "barberos__horarios", "barberos__trabajos"
-                ),
-                slug=self.kwargs["slug"], activa=True,
-            )
-        return self._barberia
+        return self._cargar()["barberia"]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        barberia = self.get_barberia()
-        datos = dict(BarberiaPublicaSerializer(barberia).data)
-        datos["app_base"] = f"/b/{barberia.slug}"
+        paquete = self._cargar()
+        barberia = paquete["barberia"]
+        datos = paquete["datos"]
         context["barberia"] = barberia
         context["barberia_data"] = datos
         context["horario_hoy"] = barberia.horario_del_dia(timezone.localdate())

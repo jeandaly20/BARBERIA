@@ -166,6 +166,19 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("input[data-ver-clave]").forEach(agregarBotonVerClave);
 });
 
+// Servicios y extras de la barbería: vienen dentro de la página (sin esperar otro pedido al
+// servidor). Si por algo no están, se piden a la API como antes.
+async function catalogoBarberia() {
+  if (BARBERIA && Array.isArray(BARBERIA.servicios) && Array.isArray(BARBERIA.extras)) {
+    return { servicios: BARBERIA.servicios, extras: BARBERIA.extras };
+  }
+  const [s, e] = await Promise.all([
+    fetch(`${API_BARBERIA}/servicios/`).then((r) => r.json()).catch(() => []),
+    fetch(`${API_BARBERIA}/extras/`).then((r) => r.json()).catch(() => []),
+  ]);
+  return { servicios: s, extras: e };
+}
+
 // Links a redes sociales. Se guardan solo los usuarios y el link se arma aquí con el dominio
 // oficial de cada red, así nunca lleva a otra página.
 const REDES = {

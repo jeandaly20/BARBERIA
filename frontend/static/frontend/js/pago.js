@@ -27,12 +27,7 @@ function formatearFechaHora() {
 }
 
 async function cargarResumen() {
-  const [respServicios, respExtras] = await Promise.all([
-    fetch(`${API_BARBERIA}/servicios/`),
-    fetch(`${API_BARBERIA}/extras/`),
-  ]);
-  const servicios = await respServicios.json();
-  const extras = await respExtras.json();
+  const { servicios, extras } = await catalogoBarberia();
   const servicio = servicios.find((s) => s.id === seleccion.servicio_id);
   const extrasSel = extras.filter((e) => seleccion.extra_ids.includes(e.id));
 

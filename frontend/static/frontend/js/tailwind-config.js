@@ -1,4 +1,4 @@
-tailwind.config = {
+(typeof tailwind !== "undefined" ? tailwind : (globalThis.tailwind = {})).config = {
   darkMode: "class",
   theme: {
     extend: {
